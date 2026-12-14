@@ -1345,3 +1345,24 @@ fn line_fee_above_max_rejected() {
         Err(Ok(Error::FeeAboveMax))
     );
 }
+
+#[test]
+fn books_absorb_dividends_before_shares_move() {
+    // Found by the fuzzer: a dividend followed by a repayment, with no
+    // sync() in between, used to push the books below zero.
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(100 * ONE), &holder);
+    h.agent
+        .pay_dividend(&vec![&h.env, h.pool.address.clone()], &10_000_000);
+    let owed = h.pool.owed(&id);
+    h.pool.repay(&holder, &id, &owed);
+    let book = h.pool.book_shares();
+    assert!(book >= 0);
+    assert_eq!(book, h.fund.balance(&h.pool.address));
+}
+
+mod fuzz;

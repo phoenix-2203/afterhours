@@ -695,6 +695,7 @@ impl Afterhours {
         let top_up = (a.min_fee - (a.fee_paid + fees)).max(0);
         let owed = add(add(a.principal, fees)?, top_up)?;
 
+        absorb_dividends(&env, &cfg);
         let fund = TokenClient::new(&env, &cfg.fund);
         let entitlement = units_to_shares(&env, &fund, a.units)?;
         let buffered_nav = mul_div_floor(nav, BPS - cfg.haircut_bps, BPS)?;
@@ -1476,6 +1477,7 @@ fn check_collateral(
 
 /// Move `shares` from the holder into the pooled index; returns units.
 fn pledge(env: &Env, cfg: &Config, holder: &Address, shares: i128) -> Result<i128, Error> {
+    absorb_dividends(env, cfg);
     let fund = TokenClient::new(env, &cfg.fund);
     let bal = pledged_balance(env, &fund)?;
     let total: i128 = env.storage().instance().get(&Key::PledgeUnits).unwrap();
@@ -1489,6 +1491,22 @@ fn pledge(env: &Env, cfg: &Config, holder: &Address, shares: i128) -> Result<i12
     Ok(units)
 }
 
+/// Record any fund shares that arrived since the books were last updated
+/// (dividends). Called before every share movement so the books never go
+/// negative. Missing shares (clawback) are left for `sync()` to report.
+fn absorb_dividends(env: &Env, cfg: &Config) {
+    let balance = TokenClient::new(env, &cfg.fund).balance(&env.current_contract_address());
+    let book: i128 = env.storage().instance().get(&Key::BookShares).unwrap_or(0);
+    if balance > book {
+        env.storage().instance().set(&Key::BookShares, &balance);
+        DividendSynced {
+            shares: balance - book,
+            balance,
+        }
+        .publish(env);
+    }
+}
+
 fn book_add(env: &Env, delta: i128) -> Result<(), Error> {
     let b: i128 = env.storage().instance().get(&Key::BookShares).unwrap_or(0);
     env.storage()
@@ -1499,6 +1517,7 @@ fn book_add(env: &Env, delta: i128) -> Result<(), Error> {
 
 /// Burn pledge units and hand the corresponding shares to the holder.
 fn release_units(env: &Env, cfg: &Config, units: i128, holder: &Address) -> Result<i128, Error> {
+    absorb_dividends(env, cfg);
     let fund = TokenClient::new(env, &cfg.fund);
     let shares = units_to_shares(env, &fund, units)?;
     let total: i128 = env.storage().instance().get(&Key::PledgeUnits).unwrap();
