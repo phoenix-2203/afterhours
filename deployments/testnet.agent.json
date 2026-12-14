@@ -1,0 +1,135 @@
+{
+  "setup": [
+    {
+      "step": "mint TUSDC to holder",
+      "tx": "1efba34b6f6fbbebee3e78bba9d89888da436a026dcb6d8a057116c68a9946e8",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1efba34b6f6fbbebee3e78bba9d89888da436a026dcb6d8a057116c68a9946e8"
+    },
+    {
+      "step": "mint TUSDC to lender",
+      "tx": "58297e83f40b7e99b5ad08a05b084486390aa4b6f53a7e616843942b3c789132",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/58297e83f40b7e99b5ad08a05b084486390aa4b6f53a7e616843942b3c789132"
+    },
+    {
+      "step": "holder buys 2,000 TMMF",
+      "tx": "e543ef4e8346cae3232f99f59c93b9b8eb7033fa5590386f369509bd708b561b",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e543ef4e8346cae3232f99f59c93b9b8eb7033fa5590386f369509bd708b561b"
+    },
+    {
+      "step": "lender commits 5,000 to the window",
+      "tx": "47fb9867d1a6a727bf96791057d529d43d760b042358d657bd8dfacdc53d1e17",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/47fb9867d1a6a727bf96791057d529d43d760b042358d657bd8dfacdc53d1e17"
+    },
+    {
+      "step": "holder opens a 1,000 standby line for the agent",
+      "tx": "82e4120c0b30e15eb4bb468ff09e470803b6e504616b3cab20a2a9c2c96433dd",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/82e4120c0b30e15eb4bb468ff09e470803b6e504616b3cab20a2a9c2c96433dd"
+    },
+    {
+      "step": "holder closes the line",
+      "tx": "795d9e875b025967699309bca1f6dbc6c7996a1fa6dbe88dfa9c621aa7507f8e",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/795d9e875b025967699309bca1f6dbc6c7996a1fa6dbe88dfa9c621aa7507f8e"
+    }
+  ],
+  "agent": [
+    {
+      "tool": "afterhours_status",
+      "args": {},
+      "result": {
+        "network": "testnet",
+        "pool": "CCDNQYMVDZ5Z4CLHFWIXCZAXIUI4Y6X72MTUMST5SIRSZ26YNV5L6L37",
+        "window_cutoff_utc": "2026-12-14 23:30:00",
+        "window": 1797291000,
+        "seconds_to_cutoff": 439,
+        "capacity_usdc": "4000.0000281",
+        "reserved_for_lines_usdc": "1000",
+        "open_advances": 0,
+        "first_loss_reserve_usdc": "0.0000231",
+        "paused": false,
+        "nav": "1",
+        "nav_age_seconds": 36,
+        "rate_apr_percent": 4.0,
+        "haircut_percent": 0.5
+      }
+    },
+    {
+      "tool": "afterhours_line",
+      "args": {
+        "line_id": 4
+      },
+      "result": {
+        "line": 4,
+        "open": true,
+        "limit_usdc": "1000",
+        "drawn_usdc": "0",
+        "available_usdc": "1000",
+        "allowed_payees": [
+          "GAP4SMOPEJYWFO25WIEHMUHXF46S5IMJ4LO4SGCQTI24S3I356H4EEVE"
+        ],
+        "pending_payee": null,
+        "drawer": "GA57PINR3DMPYSOUDGNLLOIYVVOIDCPJNCV7LY46KYQVL6QJAB5HCJUE",
+        "expires_utc": "2026-12-14 23:28:00",
+        "advance": null
+      }
+    },
+    {
+      "tool": "afterhours_draw",
+      "args": {
+        "line_id": 4,
+        "amount": "250",
+        "payee": "GAP4SMOPEJYWFO25WIEHMUHXF46S5IMJ4LO4SGCQTI24S3I356H4EEVE"
+      },
+      "result": {
+        "drew_usdc": "250",
+        "to": "GAP4SMOPEJYWFO25WIEHMUHXF46S5IMJ4LO4SGCQTI24S3I356H4EEVE",
+        "advance": 7,
+        "tx": "d64212342551baf6d1dc8bb8967e92f09e56b81f17d44cd4af7cd325a9783cb9",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/d64212342551baf6d1dc8bb8967e92f09e56b81f17d44cd4af7cd325a9783cb9"
+      }
+    },
+    {
+      "tool": "afterhours_draw",
+      "args": {
+        "line_id": 4,
+        "amount": "10",
+        "payee": "GDMF65HD2ZQ4ZKN7ZZG3OSFY4UPLIPP57GVAKYSW7QZNGIDBTCMMDR3H"
+      },
+      "result": {
+        "error": "rejected by contract: PayeeNotAllowed (#26)"
+      }
+    },
+    {
+      "tool": "afterhours_owed",
+      "args": {
+        "advance_id": 7
+      },
+      "result": {
+        "advance": 7,
+        "status": "Active",
+        "owed_now_usdc": "250.0011416",
+        "matures_utc": "2026-12-14 23:28:00"
+      }
+    },
+    {
+      "tool": "afterhours_repay",
+      "args": {
+        "advance_id": 7,
+        "amount": "251.0011416"
+      },
+      "result": {
+        "paid_usdc": "250.0011416",
+        "advance": 7,
+        "tx": "3d6a3775dcef19a5a2f40c32b32257dafd43efedfb42118a63d0e62565364340",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/3d6a3775dcef19a5a2f40c32b32257dafd43efedfb42118a63d0e62565364340"
+      }
+    }
+  ],
+  "tools": [
+    "afterhours_status",
+    "afterhours_quote",
+    "afterhours_line",
+    "afterhours_owed",
+    "afterhours_draw",
+    "afterhours_repay"
+  ]
+}

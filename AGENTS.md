@@ -13,13 +13,18 @@ Facts for automated tools working in this repository.
 | `scripts/deploy.sh` | Deploys everything to testnet with mock assets; writes `deployments/<network>.json` |
 | `scripts/nav.py` | Signs (2 of 3) and publishes a NAV |
 | `scripts/demo.sh` | End-to-end story on testnet; writes `deployments/<network>.demo.json` with every tx hash |
+| `agent/stellar-afterhours` | Stellar CLI plugin: `stellar afterhours status/quote/line/draw/owed/repay` |
+| `agent/mcp_server.py` | MCP server (stdio) with the same commands as tools |
+| `agent/afterhours_agent/` | Shared Python core for both; signs through the Stellar CLI keystore by alias |
+| `scripts/agent_demo.py` | Testnet scene: an MCP client draws from a standby line; writes `deployments/<network>.agent.json` |
+| `scripts/mainnet_proof.py` | Read-only BENJI facts from mainnet Horizon; writes `deployments/mainnet-proof.json` |
 | `deployments/` | Public contract IDs and demo tx hashes. `*.secret` files are git-ignored |
 
 ## Prerequisites
 
 - Rust stable with target `wasm32v1-none`
 - Stellar CLI 30.x (soroban-sdk 30 refuses to build wasm without it)
-- Python 3 with `pynacl` (for `scripts/nav.py`)
+- Python 3 with `pynacl` and `mcp` 2.x (`pip install -r agent/requirements.txt`)
 
 ## Commands
 
@@ -31,6 +36,10 @@ Facts for automated tools working in this repository.
 | Deploy to testnet | `./scripts/deploy.sh` |
 | Publish a NAV | `./scripts/nav.py [price_with_7_decimals]` |
 | Run the testnet story | `./scripts/demo.sh` (takes 10–20 minutes: it waits for real 10-minute windows) |
+| CLI plugin | `export PATH="$PWD/agent:$PATH"; stellar afterhours status` |
+| MCP server | `python3 agent/mcp_server.py` (stdio; set `AFTERHOURS_DRAWER` to a CLI key alias) |
+| Agent scene on testnet | `./scripts/agent_demo.py` |
+| Re-check every claim | `./scripts/verify.sh` |
 
 ## Environment variables
 
@@ -39,6 +48,7 @@ Facts for automated tools working in this repository.
 | `NETWORK` | `testnet` | all scripts |
 | `STELLAR` | `stellar` | path to the CLI |
 | `PREFIX` | `ah` | CLI key alias prefix (`deploy.sh`) |
+| `AFTERHOURS_DRAWER`, `AFTERHOURS_PAYER` | `<prefix>-drawer`, `<prefix>-holder` | CLI key aliases used by the plugin and MCP server |
 | `PERIOD`, `GRACE`, `PAYEE_DELAY` | `600`, `120`, `180` | demo calendar (`deploy.sh`) |
 
 ## Units

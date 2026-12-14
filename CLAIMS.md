@@ -37,6 +37,17 @@ Every claim below has a unit test and, where it happens on-chain, a testnet tran
 | 18 | Signed amounts never drift with the clock (found and fixed on testnet) | `repay_signs_exact_amount_and_refunds_excess` · `line_fee_quote_is_a_safe_max_after_time_passes` | unit test |
 | 19 | Shares are conserved: the pool's books always equal its real balance | `share_conservation_through_full_cycle` | unit test |
 
+## Agent access (MCP server and Stellar CLI plugin)
+
+Run by `./scripts/agent_demo.py`, which talks to `agent/mcp_server.py` over MCP exactly as an AI agent would (results in `deployments/testnet.agent.json`):
+
+| Claim | Evidence |
+| --- | --- |
+| An AI agent draws from a standby line through MCP, signed by its own drawer key | [d642123425…](https://stellar.expert/explorer/testnet/tx/d64212342551baf6d1dc8bb8967e92f09e56b81f17d44cd4af7cd325a9783cb9) |
+| The same agent cannot pay an address the holder didn't approve | `rejected by contract: PayeeNotAllowed (#26)` |
+| The agent repays with a buffer and the excess is refunded on-chain | [3d6a3775dc…](https://stellar.expert/explorer/testnet/tx/3d6a3775dcef19a5a2f40c32b32257dafd43efedfb42118a63d0e62565364340) (paid 250.0011416 of 251.0011416 sent) |
+| The agent never handles a secret key | Signing goes through the Stellar CLI keystore by alias (`agent/afterhours_agent/__init__.py`) |
+
 ## Mainnet evidence for the problem
 
 Read-only, from Stellar's public Horizon API (`./scripts/mainnet_proof.py`, saved to `deployments/mainnet-proof.json`, as of 2026-12-14):
