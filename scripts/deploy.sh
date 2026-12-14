@@ -67,9 +67,25 @@ for who in lp holder payee; do
   done
 done
 
-log "Build"
-s contract build >/dev/null
-WASM=target/wasm32v1-none/release
+# RELEASE=v0.1.0 deploys the attested files from that GitHub release
+# (hash-checked against its SHA256SUMS); otherwise a local build.
+REPO="${REPO:-phoenix-2203/afterhours}"
+if [ -n "${RELEASE:-}" ]; then
+  log "Fetch attested release $RELEASE"
+  WASM="deployments/wasm-$RELEASE"
+  mkdir -p "$WASM"
+  for f in SHA256SUMS afterhours nav_attestor mock_transfer_agent; do
+    name="$f"; [ "$f" != SHA256SUMS ] && name="${f}_${RELEASE}.wasm"
+    curl -sSfL -o "$WASM/$name" "https://github.com/$REPO/releases/download/$RELEASE/$name"
+  done
+  (cd "$WASM" && sha256sum -c SHA256SUMS >&2)
+  SUFFIX="_${RELEASE}"
+else
+  log "Build"
+  s contract build >/dev/null
+  WASM=target/wasm32v1-none/release
+  SUFFIX=""
+fi
 
 log "NAV signers (2 of 3)"
 if [ ! -f "$SECRETS" ]; then
@@ -90,11 +106,11 @@ PY
 )
 
 log "Deploy nav_attestor"
-NAV=$(s contract deploy --quiet --wasm "$WASM/nav_attestor.wasm" --source "$PREFIX-admin" \
+NAV=$(s contract deploy --quiet --wasm "$WASM/nav_attestor$SUFFIX.wasm" --source "$PREFIX-admin" \
   --network "$NETWORK" -- --asset "$FUND" --signers "$SIGNERS" --threshold 2)
 
 log "Deploy mock_transfer_agent"
-AGENT=$(s contract deploy --quiet --wasm "$WASM/mock_transfer_agent.wasm" --source "$PREFIX-admin" \
+AGENT=$(s contract deploy --quiet --wasm "$WASM/mock_transfer_agent$SUFFIX.wasm" --source "$PREFIX-admin" \
   --network "$NETWORK" -- --operator "$OPERATOR" --fund "$FUND" --usdc "$USDC" --nav "$NAV" \
   --nav_max_age 266400 \
   --calendar "{\"period\":$PERIOD,\"offset\":0,\"skip_weekends\":false}")
@@ -112,7 +128,7 @@ CFG=$(cat <<JSON
  "commitment_bps":"25","reserve_bps":"2000","payee_delay_secs":$PAYEE_DELAY}
 JSON
 )
-POOL=$(s contract deploy --quiet --wasm "$WASM/afterhours.wasm" --source "$PREFIX-admin" \
+POOL=$(s contract deploy --quiet --wasm "$WASM/afterhours$SUFFIX.wasm" --source "$PREFIX-admin" \
   --network "$NETWORK" -- --cfg "$CFG")
 
 log "Approve wallets for TMMF (the issuer's KYC step)"
@@ -125,6 +141,7 @@ python3 - "$OUT" <<PY
 import json, sys
 d = {
   "network": "$NETWORK",
+  "release": "${RELEASE:-local build}",
   "calendar": {"period": $PERIOD, "grace": $GRACE, "payee_delay": $PAYEE_DELAY},
   "assets": {"fund": "$FUND_ASSET", "usdc": "$USDC_ASSET"},
   "contracts": {"fund_sac": "$FUND", "usdc_sac": "$USDC", "nav_attestor": "$NAV",

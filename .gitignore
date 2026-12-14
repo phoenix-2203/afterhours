@@ -8,3 +8,4 @@ node_modules/
 deployments/*.local.json
 .DS_Store
 test_snapshots/
+deployments/wasm-*/*.wasm
