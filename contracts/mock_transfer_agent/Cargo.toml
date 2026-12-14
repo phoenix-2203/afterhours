@@ -1,0 +1,19 @@
+[package]
+name = "mock_transfer_agent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+afterhours-interfaces = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+nav_attestor = { workspace = true }
+ed25519-dalek = { workspace = true }

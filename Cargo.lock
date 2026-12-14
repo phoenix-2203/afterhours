@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "afterhours-interfaces"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "ahash"
 version = "0.8.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1183,6 +1190,16 @@ dependencies = [
  "pkcs8 0.11.0",
  "shake",
  "signature 3.0.0",
+]
+
+[[package]]
+name = "mock_transfer_agent"
+version = "0.1.0"
+dependencies = [
+ "afterhours-interfaces",
+ "ed25519-dalek",
+ "nav_attestor",
+ "soroban-sdk",
 ]
 
 [[package]]
