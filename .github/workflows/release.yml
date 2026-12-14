@@ -1,0 +1,61 @@
+name: release
+
+# Builds every contract in GitHub Actions, embeds the source repository in
+# the wasm metadata, publishes the files as a GitHub release, attaches a
+# signed build-provenance attestation, and notifies StellarExpert's contract
+# validation service. Mirrors stellar-expert/soroban-build-workflow, which
+# pins Stellar CLI 28; these contracts use soroban-sdk 30, which needs CLI 30.
+#
+# Check a file:  gh attestation verify afterhours_v0.1.0.wasm -R phoenix-2203/afterhours
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  id-token: write
+  contents: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+      - uses: cargo-bins/cargo-binstall@main
+      - name: Install Stellar CLI
+        run: cargo binstall -y --locked stellar-cli@30.0.1
+      - name: Build contracts
+        run: |
+          mkdir -p out
+          VERSION=$(cargo metadata --format-version=1 --no-deps | jq -r '.packages[] | select(.name=="afterhours") | .version')
+          for p in afterhours nav_attestor mock_transfer_agent; do
+            stellar contract build --package "$p" --out-dir build \
+              --meta source_repo=github:${{ github.repository }}
+            cp "build/$p.wasm" "out/${p}_v${VERSION}.wasm"
+          done
+          (cd out && sha256sum *.wasm > SHA256SUMS && cat SHA256SUMS)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/*.wasm
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" out/*.wasm out/SHA256SUMS \
+            --title "${{ github.ref_name }}" \
+            --notes "Contracts built by this workflow (Stellar CLI 30.0.1, soroban-sdk 30.0.0) with source_repo metadata and signed build provenance. Testnet deployments use these exact files; compare hashes with SHA256SUMS."
+      - name: Notify StellarExpert contract validation
+        continue-on-error: true
+        run: |
+          while read -r HASH FILE; do
+            curl -sS -X POST "https://api.stellar.expert/explorer/public/contract-validation/match" \
+              -H "Content-Type: application/json" --max-time 15 \
+              -d "{\"repository\":\"${{ github.server_url }}/${{ github.repository }}\",\"commitHash\":\"${{ github.sha }}\",\"jobId\":\"${{ github.job }}\",\"runId\":\"${{ github.run_id }}\",\"contractHash\":\"$HASH\"}" || true
+            echo
+          done < out/SHA256SUMS
