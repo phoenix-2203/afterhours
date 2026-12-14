@@ -1,0 +1,9 @@
+{
+  "name": "afterhours-guardian",
+  "private": true,
+  "type": "module",
+  "description": "ML-DSA-65 (FIPS 204) guardian keys for Afterhours standby lines",
+  "dependencies": {
+    "@noble/post-quantum": "0.8.0"
+  }
+}

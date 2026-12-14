@@ -48,7 +48,7 @@ ERRORS = {
     20: "LpNotAllowed", 21: "InsufficientUnits", 22: "RedemptionPending",
     23: "NothingToClaim", 24: "NoSuchLine", 25: "LineClosed", 26: "PayeeNotAllowed",
     27: "OverLimit", 28: "TooManyPayees", 29: "LineExpired", 30: "NotYourLine",
-    31: "FeeAboveMax",
+    31: "FeeAboveMax", 32: "GuardianRequired", 33: "GuardianAlreadySet", 34: "NoGuardian",
 }
 
 
@@ -86,6 +86,8 @@ class Afterhours:
             if m:
                 code = int(m.group(1))
                 raise AfterhoursError(f"rejected by contract: {ERRORS.get(code, code)} (#{code})")
+            if "Error(Crypto, InvalidInput)" in p.stderr:
+                raise AfterhoursError("rejected by the host: signature check failed (Crypto, InvalidInput)")
             raise AfterhoursError(p.stderr.strip().splitlines()[-1] if p.stderr.strip() else "invoke failed")
         out = p.stdout.strip()
         value = json.loads(out) if out else None
