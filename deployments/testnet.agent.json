@@ -2,33 +2,33 @@
   "setup": [
     {
       "step": "mint TUSDC to holder",
-      "tx": "1efba34b6f6fbbebee3e78bba9d89888da436a026dcb6d8a057116c68a9946e8",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/1efba34b6f6fbbebee3e78bba9d89888da436a026dcb6d8a057116c68a9946e8"
+      "tx": "ba7125f7b050b81f1655675cd2f5a39ab96ac0df4bff8e58a2f28540a318b10f",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ba7125f7b050b81f1655675cd2f5a39ab96ac0df4bff8e58a2f28540a318b10f"
     },
     {
       "step": "mint TUSDC to lender",
-      "tx": "58297e83f40b7e99b5ad08a05b084486390aa4b6f53a7e616843942b3c789132",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/58297e83f40b7e99b5ad08a05b084486390aa4b6f53a7e616843942b3c789132"
+      "tx": "8b7ad7bacb2ab79eaef99d9105a77cc0adcd86648a8dac400fb6816168284b01",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8b7ad7bacb2ab79eaef99d9105a77cc0adcd86648a8dac400fb6816168284b01"
     },
     {
       "step": "holder buys 2,000 TMMF",
-      "tx": "e543ef4e8346cae3232f99f59c93b9b8eb7033fa5590386f369509bd708b561b",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/e543ef4e8346cae3232f99f59c93b9b8eb7033fa5590386f369509bd708b561b"
+      "tx": "6b55acfd1f2a81442ee4b867029caa19d5a6f0ba90d78ade31445a0d0044f4f4",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6b55acfd1f2a81442ee4b867029caa19d5a6f0ba90d78ade31445a0d0044f4f4"
     },
     {
       "step": "lender commits 5,000 to the window",
-      "tx": "47fb9867d1a6a727bf96791057d529d43d760b042358d657bd8dfacdc53d1e17",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/47fb9867d1a6a727bf96791057d529d43d760b042358d657bd8dfacdc53d1e17"
+      "tx": "56a1f5fffdc4cb20cacfbd6edf51717b5d64a5460668a4cca8e4d29e7ffe716a",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/56a1f5fffdc4cb20cacfbd6edf51717b5d64a5460668a4cca8e4d29e7ffe716a"
     },
     {
       "step": "holder opens a 1,000 standby line for the agent",
-      "tx": "82e4120c0b30e15eb4bb468ff09e470803b6e504616b3cab20a2a9c2c96433dd",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/82e4120c0b30e15eb4bb468ff09e470803b6e504616b3cab20a2a9c2c96433dd"
+      "tx": "62f6f586cfa6c7a823b13ff30b704f549c47850b4d99adedb14dcd7c33f72ac0",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/62f6f586cfa6c7a823b13ff30b704f549c47850b4d99adedb14dcd7c33f72ac0"
     },
     {
       "step": "holder closes the line",
-      "tx": "795d9e875b025967699309bca1f6dbc6c7996a1fa6dbe88dfa9c621aa7507f8e",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/795d9e875b025967699309bca1f6dbc6c7996a1fa6dbe88dfa9c621aa7507f8e"
+      "tx": "94a0736848d716c0bfb88cae388b38e8b42d9df5fc3e887abc1cea016c2d83a3",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/94a0736848d716c0bfb88cae388b38e8b42d9df5fc3e887abc1cea016c2d83a3"
     }
   ],
   "agent": [
@@ -37,17 +37,17 @@
       "args": {},
       "result": {
         "network": "testnet",
-        "pool": "CCDNQYMVDZ5Z4CLHFWIXCZAXIUI4Y6X72MTUMST5SIRSZ26YNV5L6L37",
-        "window_cutoff_utc": "2026-12-14 23:30:00",
-        "window": 1797291000,
-        "seconds_to_cutoff": 439,
-        "capacity_usdc": "4000.0000281",
+        "pool": "CCXR2NZRPLXGM6YLEZ4MMNZJQAEE3ZMI2LEHTBSFE3DPLYOGPC72FJWD",
+        "window_cutoff_utc": "2026-12-15 00:00:00",
+        "window": 1797292800,
+        "seconds_to_cutoff": 504,
+        "capacity_usdc": "4000.0000322",
         "reserved_for_lines_usdc": "1000",
         "open_advances": 0,
-        "first_loss_reserve_usdc": "0.0000231",
+        "first_loss_reserve_usdc": "0.0000124",
         "paused": false,
         "nav": "1",
-        "nav_age_seconds": 36,
+        "nav_age_seconds": 40,
         "rate_apr_percent": 4.0,
         "haircut_percent": 0.5
       }
@@ -55,44 +55,44 @@
     {
       "tool": "afterhours_line",
       "args": {
-        "line_id": 4
+        "line_id": 2
       },
       "result": {
-        "line": 4,
+        "line": 2,
         "open": true,
         "limit_usdc": "1000",
         "drawn_usdc": "0",
         "available_usdc": "1000",
         "allowed_payees": [
-          "GAP4SMOPEJYWFO25WIEHMUHXF46S5IMJ4LO4SGCQTI24S3I356H4EEVE"
+          "GCQ6AFJWU7MJJD7MIISEX5NYY743JZTJVZBWF3UYS3XZD6WHFU27KUJJ"
         ],
         "pending_payee": null,
-        "drawer": "GA57PINR3DMPYSOUDGNLLOIYVVOIDCPJNCV7LY46KYQVL6QJAB5HCJUE",
-        "expires_utc": "2026-12-14 23:28:00",
+        "drawer": "GCO2B3VQWXP4FV4E5PYFQRW2N2NGHGPPJJMGI7KWQWT7QAYTV573YSRN",
+        "expires_utc": "2026-12-14 23:58:00",
         "advance": null
       }
     },
     {
       "tool": "afterhours_draw",
       "args": {
-        "line_id": 4,
+        "line_id": 2,
         "amount": "250",
-        "payee": "GAP4SMOPEJYWFO25WIEHMUHXF46S5IMJ4LO4SGCQTI24S3I356H4EEVE"
+        "payee": "GCQ6AFJWU7MJJD7MIISEX5NYY743JZTJVZBWF3UYS3XZD6WHFU27KUJJ"
       },
       "result": {
         "drew_usdc": "250",
-        "to": "GAP4SMOPEJYWFO25WIEHMUHXF46S5IMJ4LO4SGCQTI24S3I356H4EEVE",
-        "advance": 7,
-        "tx": "d64212342551baf6d1dc8bb8967e92f09e56b81f17d44cd4af7cd325a9783cb9",
-        "explorer": "https://stellar.expert/explorer/testnet/tx/d64212342551baf6d1dc8bb8967e92f09e56b81f17d44cd4af7cd325a9783cb9"
+        "to": "GCQ6AFJWU7MJJD7MIISEX5NYY743JZTJVZBWF3UYS3XZD6WHFU27KUJJ",
+        "advance": 3,
+        "tx": "26f5cd7c1a3f72815fa9ddd29b34ca62a7672666dd29bb207a447b8ae271e292",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/26f5cd7c1a3f72815fa9ddd29b34ca62a7672666dd29bb207a447b8ae271e292"
       }
     },
     {
       "tool": "afterhours_draw",
       "args": {
-        "line_id": 4,
+        "line_id": 2,
         "amount": "10",
-        "payee": "GDMF65HD2ZQ4ZKN7ZZG3OSFY4UPLIPP57GVAKYSW7QZNGIDBTCMMDR3H"
+        "payee": "GCBMBIFM36TNRQWRSWBSN7CWETD3M55S44ZJK5IQVXZTD4AA6E3XJ3HQ"
       },
       "result": {
         "error": "rejected by contract: PayeeNotAllowed (#26)"
@@ -101,26 +101,26 @@
     {
       "tool": "afterhours_owed",
       "args": {
-        "advance_id": 7
+        "advance_id": 3
       },
       "result": {
-        "advance": 7,
+        "advance": 3,
         "status": "Active",
         "owed_now_usdc": "250.0011416",
-        "matures_utc": "2026-12-14 23:28:00"
+        "matures_utc": "2026-12-14 23:58:00"
       }
     },
     {
       "tool": "afterhours_repay",
       "args": {
-        "advance_id": 7,
+        "advance_id": 3,
         "amount": "251.0011416"
       },
       "result": {
         "paid_usdc": "250.0011416",
-        "advance": 7,
-        "tx": "3d6a3775dcef19a5a2f40c32b32257dafd43efedfb42118a63d0e62565364340",
-        "explorer": "https://stellar.expert/explorer/testnet/tx/3d6a3775dcef19a5a2f40c32b32257dafd43efedfb42118a63d0e62565364340"
+        "advance": 3,
+        "tx": "322ef8d4ec0539da245d59d342e09f7f8def3dbcb9a1c255552b7d8d6985cb23",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/322ef8d4ec0539da245d59d342e09f7f8def3dbcb9a1c255552b7d8d6985cb23"
       }
     }
   ],
