@@ -8,9 +8,11 @@ name: release
 #
 # Check a file:  gh attestation verify afterhours_v0.1.0.wasm -R phoenix-2203/afterhours
 
+# Push main to the `release` branch to publish. The release (and its
+# v<version> tag) is created by the workflow itself.
 on:
   push:
-    tags: ["v*"]
+    branches: [release]
 
 permissions:
   id-token: write
@@ -47,8 +49,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ github.ref_name }}" out/*.wasm out/SHA256SUMS \
-            --title "${{ github.ref_name }}" \
+          gh release create "v${VERSION}" out/*.wasm out/SHA256SUMS \
+            --target "${{ github.sha }}" \
+            --title "v${VERSION}" \
             --notes "Contracts built by this workflow (Stellar CLI 30.0.1, soroban-sdk 30.0.0) with source_repo metadata and signed build provenance. Testnet deployments use these exact files; compare hashes with SHA256SUMS."
       - name: Notify StellarExpert contract validation
         continue-on-error: true
