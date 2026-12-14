@@ -8,6 +8,7 @@ version = "0.1.0"
 dependencies = [
  "afterhours-interfaces",
  "ed25519-dalek",
+ "fips204",
  "mock_transfer_agent",
  "nav_attestor",
  "soroban-sdk",
@@ -773,6 +774,17 @@ name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
+
+[[package]]
+name = "fips204"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2b675bfcea7ac5503b568793bca3738d270e360390be5627b3798e1b31ce17a9"
+dependencies = [
+ "rand_core",
+ "sha3",
+ "zeroize",
+]
 
 [[package]]
 name = "fnv"
@@ -1626,6 +1638,7 @@ checksum = "77fd7028345d415a4034cf8777cd4f8ab1851274233b45f84e3d955502d93874"
 dependencies = [
  "digest 0.10.7",
  "keccak 0.1.6",
+ "zeroize",
 ]
 
 [[package]]

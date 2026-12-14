@@ -237,6 +237,33 @@ impl World {
             (0..=balance).contains(&book),
             "seed {seed} step {step}: books {book} vs balance {balance}"
         );
+        let sol = h.pool.solvency();
+        assert!(
+            sol.usdc_surplus >= 0,
+            "seed {seed} step {step}: pool short of USDC"
+        );
+        let mut collateral = 0;
+        for wh in sol.windows.iter() {
+            collateral += wh.collateral_shares;
+            if wh.lent > 0 {
+                assert!(
+                    wh.coverage_bps >= 10_000,
+                    "seed {seed} step {step}: window {} coverage {}",
+                    wh.cutoff,
+                    wh.coverage_bps
+                );
+            }
+        }
+        let unclaimed: i128 = self.holders.iter().map(|x| h.pool.unclaimed(x)).sum();
+        // The index values pledged shares at the real balance (dividends
+        // included even before they are booked). Rounding leaves a few
+        // stroops of dust per pledge, always in the pool's favour.
+        assert!(
+            (balance - unclaimed - collateral).abs()
+                <= 2 * (self.advances.len() + self.lines.len()) as i128 + 2,
+            "seed {seed} step {step}: per-window collateral {collateral} vs pledged {}",
+            balance - unclaimed
+        );
         let mut claimed = h.pool.reserve();
         for &w in &self.windows {
             claimed += h.pool.window(&w).cash;

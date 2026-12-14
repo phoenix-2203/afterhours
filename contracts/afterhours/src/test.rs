@@ -1365,4 +1365,181 @@ fn books_absorb_dividends_before_shares_move() {
     assert_eq!(book, h.fund.balance(&h.pool.address));
 }
 
+// ---------------- Solvency view (G6) ----------------
+
+#[test]
+fn solvency_reports_each_window() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let a = h.holder(1_000 * ONE);
+    let b = h.holder(2_000 * ONE);
+    h.pool.bridge(&a, &(1_000 * ONE), &(500 * ONE), &a);
+    open_line(&h, &b, 2_000 * ONE, 1_000 * ONE);
+    h.at(T0 + 60);
+    let s = h.pool.solvency();
+    assert_eq!(s.usdc_held, s.usdc_claimed);
+    assert_eq!(s.usdc_surplus, 0);
+    assert_eq!(s.shares_held, 3_000 * ONE);
+    assert_eq!(s.shares_booked, 3_000 * ONE);
+    assert_eq!(s.nav, ONE);
+    assert_eq!(s.windows.len(), 1);
+    let w = s.windows.get(0).unwrap();
+    assert_eq!(w.cutoff, h.current_window());
+    assert_eq!(w.lent, 500 * ONE);
+    assert_eq!(w.reserved, 1_000 * ONE);
+    assert!(w.fees_accrued > 0);
+    assert!((w.collateral_shares - 3_000 * ONE).abs() <= 3);
+    // 3,000 of collateral against ~500 owed.
+    assert!(w.coverage_bps > 59_000, "coverage {}", w.coverage_bps);
+}
+
+#[test]
+fn closed_window_drops_off_solvency_report() {
+    let h = setup();
+    let lp = h.lp(1_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(100 * ONE), &holder);
+    let owed = h.pool.owed(&id);
+    h.pool.repay(&holder, &id, &owed);
+    let w = h.pool.advance(&id).window;
+    assert_eq!(h.pool.solvency().windows.len(), 1);
+    h.at(w);
+    h.pool.lp_withdraw(&lp, &w, &h.pool.lp_units(&w, &lp));
+    let s = h.pool.solvency();
+    assert_eq!(s.windows.len(), 0);
+    assert_eq!(s.usdc_held, 0);
+}
+
+// ---------------- Post-quantum line guardian (G4) ----------------
+
+mod pq {
+    use super::*;
+    use fips204::ml_dsa_65;
+    use fips204::traits::{SerDes, Signer};
+
+    pub struct Guard {
+        pub sk: ml_dsa_65::PrivateKey,
+        pub pk: [u8; 1952],
+    }
+
+    pub fn guard() -> Guard {
+        let (pk, sk) = ml_dsa_65::try_keygen().unwrap();
+        Guard {
+            sk,
+            pk: pk.into_bytes(),
+        }
+    }
+
+    pub fn sign(h: &H, g: &Guard, line: u64, payee: &Address) -> BytesN<3309> {
+        let msg = h.pool.payee_message(&line, payee);
+        let mut buf = std::vec![0u8; msg.len() as usize];
+        msg.copy_into_slice(&mut buf);
+        let sig = g.sk.try_sign(&buf, &[]).unwrap();
+        BytesN::from_array(&h.env, &sig)
+    }
+}
+
+fn guarded_line(h: &H) -> (u64, pq::Guard, Address) {
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, _, _) = open_line(h, &holder, 5_000 * ONE, 2_000 * ONE);
+    let g = pq::guard();
+    h.pool.set_guardian(&id, &BytesN::from_array(&h.env, &g.pk));
+    (id, g, holder)
+}
+
+#[test]
+fn pq_signed_payee_change_accepted() {
+    let h = setup();
+    let (id, g, _) = guarded_line(&h);
+    let supplier = Address::generate(&h.env);
+    let sig = pq::sign(&h, &g, id, &supplier);
+    h.pool.add_payee_pq(&id, &supplier, &sig);
+    // Usable at once: no 24-hour wait.
+    h.pool.draw(&id, &(100 * ONE), &supplier);
+    assert_eq!(h.usdc.balance(&supplier), 100 * ONE);
+}
+
+#[test]
+fn pq_tampered_signature_rejected() {
+    let h = setup();
+    let (id, g, _) = guarded_line(&h);
+    let supplier = Address::generate(&h.env);
+    let mut raw = pq::sign(&h, &g, id, &supplier).to_array();
+    raw[100] ^= 1;
+    let bad = BytesN::from_array(&h.env, &raw);
+    assert!(h.pool.try_add_payee_pq(&id, &supplier, &bad).is_err());
+    assert!(!h.pool.line(&id).payees.contains(&supplier));
+}
+
+#[test]
+fn pq_signature_cannot_be_replayed_or_redirected() {
+    let h = setup();
+    let (id, g, _) = guarded_line(&h);
+    let a = Address::generate(&h.env);
+    let thief = Address::generate(&h.env);
+    let sig_a = pq::sign(&h, &g, id, &a);
+    // A signature for payee A can't add someone else.
+    assert!(h.pool.try_add_payee_pq(&id, &thief, &sig_a).is_err());
+    h.pool.add_payee_pq(&id, &a, &sig_a);
+    // Removing A and replaying the old signature fails (nonce moved on).
+    h.pool.remove_payee(&id, &a);
+    assert!(h.pool.try_add_payee_pq(&id, &a, &sig_a).is_err());
+}
+
+#[test]
+fn pq_signature_for_another_line_rejected() {
+    let h = setup();
+    let (id, g, _) = guarded_line(&h);
+    let supplier = Address::generate(&h.env);
+    let sig = pq::sign(&h, &g, id, &supplier);
+    // Same guardian key on a second line: line 1's signature doesn't work there.
+    let line2 = {
+        let more = h.holder(2_000 * ONE);
+        let (l2, _, _) = open_line(&h, &more, 2_000 * ONE, 100 * ONE);
+        h.pool.set_guardian(&l2, &BytesN::from_array(&h.env, &g.pk));
+        l2
+    };
+    assert!(h.pool.try_add_payee_pq(&line2, &supplier, &sig).is_err());
+}
+
+#[test]
+fn guardian_blocks_classical_payee_proposals() {
+    let h = setup();
+    let (id, _, _) = guarded_line(&h);
+    let thief = Address::generate(&h.env);
+    // Even the holder's own key can no longer add a destination.
+    assert_eq!(
+        h.pool.try_propose_payee(&id, &thief),
+        Err(Ok(Error::GuardianRequired))
+    );
+}
+
+#[test]
+fn guardian_is_set_once() {
+    let h = setup();
+    let (id, _, _) = guarded_line(&h);
+    let other = pq::guard();
+    assert_eq!(
+        h.pool
+            .try_set_guardian(&id, &BytesN::from_array(&h.env, &other.pk)),
+        Err(Ok(Error::GuardianAlreadySet))
+    );
+}
+
+#[test]
+fn pq_payee_add_cost_fits_a_transaction() {
+    let h = setup();
+    let (id, g, _) = guarded_line(&h);
+    let supplier = Address::generate(&h.env);
+    let sig = pq::sign(&h, &g, id, &supplier);
+    h.env.cost_estimate().budget().reset_default();
+    h.pool.add_payee_pq(&id, &supplier, &sig);
+    let cpu = h.env.cost_estimate().budget().cpu_instruction_cost();
+    std::println!("add_payee_pq cpu instructions: {cpu}");
+    assert!(cpu < 20_000_000, "cpu {cpu}");
+}
+
 mod fuzz;

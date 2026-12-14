@@ -18,3 +18,4 @@ soroban-sdk = { workspace = true, features = ["testutils"] }
 nav_attestor = { workspace = true }
 mock_transfer_agent = { workspace = true }
 ed25519-dalek = { workspace = true }
+fips204 = "0.5"

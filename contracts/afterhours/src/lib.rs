@@ -24,7 +24,9 @@ use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contracterror, contractevent, contractimpl, contracttype, symbol_short,
     token::{StellarAssetClient, TokenClient},
-    vec, Address, Env, IntoVal, Vec,
+    vec,
+    xdr::ToXdr,
+    Address, Bytes, BytesN, Env, IntoVal, Vec,
 };
 
 const DAY: u64 = 86_400;
@@ -71,6 +73,9 @@ pub enum Error {
     LineExpired = 29,
     NotYourLine = 30,
     FeeAboveMax = 31,
+    GuardianRequired = 32,
+    GuardianAlreadySet = 33,
+    NoGuardian = 34,
 }
 
 #[contracttype]
@@ -136,6 +141,46 @@ pub struct Window {
     pub loss: i128,
     /// Undrawn standby-line limits; this cash is reserved for those lines.
     pub reserved: i128,
+    /// Pledge units backing this window's active advances and open lines.
+    pub pledged_units: i128,
+}
+
+/// Health of one window, for monitoring.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WindowHealth {
+    pub cutoff: u64,
+    pub cash: i128,
+    pub reserved: i128,
+    pub lent: i128,
+    pub fees_accrued: i128,
+    pub pending_redemptions: i128,
+    pub value: i128,
+    pub open: u32,
+    pub loss: i128,
+    /// Fund shares backing the window's active advances and lines.
+    pub collateral_shares: i128,
+    /// Those shares at the latest attested NAV (USDC).
+    pub collateral_value: i128,
+    /// Collateral value / (lent + fees), in bps; -1 when nothing is owed.
+    pub coverage_bps: i128,
+}
+
+/// Whole-pool solvency: what the pool holds against what it owes.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Solvency {
+    pub usdc_held: i128,
+    /// USDC the windows and the first-loss reserve are entitled to.
+    pub usdc_claimed: i128,
+    pub usdc_surplus: i128,
+    pub reserve: i128,
+    pub shares_held: i128,
+    pub shares_booked: i128,
+    pub nav: i128,
+    pub nav_timestamp: u64,
+    pub paused: bool,
+    pub windows: Vec<WindowHealth>,
 }
 
 #[contracttype]
@@ -145,6 +190,14 @@ pub struct SyncReport {
     pub clawback: i128,
     pub frozen: bool,
     pub paused: bool,
+}
+
+/// ML-DSA-65 (FIPS 204) key that alone can add payees to a line.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Guardian {
+    pub public_key: BytesN<1952>,
+    pub nonce: u64,
 }
 
 #[contracttype]
@@ -225,6 +278,10 @@ enum Key {
     Line(u64),
     /// First-loss reserve (USDC) funded by commitment fees.
     Reserve,
+    /// Windows that still hold cash, loans, lines or claims.
+    Windows,
+    /// Post-quantum guardian of a standby line.
+    Guardian(u64),
 }
 
 // ---- Events ----
@@ -355,6 +412,22 @@ pub struct PayeeProposed {
     pub id: u64,
     pub payee: Address,
     pub effective: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct GuardianSet {
+    #[topic]
+    pub id: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PayeeAddedByGuardian {
+    #[topic]
+    pub id: u64,
+    pub payee: Address,
+    pub nonce: u64,
 }
 
 #[contractevent]
@@ -566,6 +639,7 @@ impl Afterhours {
         w.principal_out = add(w.principal_out, amount)?;
         w.principal_time = add(w.principal_time, amount * now as i128)?;
         w.open += 1;
+        w.pledged_units = add(w.pledged_units, units)?;
         save_window(&env, &w);
         env.storage()
             .persistent()
@@ -655,6 +729,7 @@ impl Afterhours {
             returned = release_units(&env, &cfg, a.units, &a.holder)?;
             a.status = AdvanceStatus::Repaid;
             w.open -= 1;
+            w.pledged_units = sub(w.pledged_units, a.units)?;
         }
         save_window(&env, &w);
         save_advance(&env, id, &a);
@@ -727,6 +802,7 @@ impl Afterhours {
         w.principal_time = sub(w.principal_time, a.principal * now as i128)?;
         w.fee_due = sub(w.fee_due, a.fee_due)?;
         w.pending = add(w.pending, owed)?;
+        w.pledged_units = sub(w.pledged_units, a.units)?;
         save_window(&env, &w);
 
         a.status = AdvanceStatus::Redeeming;
@@ -945,6 +1021,7 @@ impl Afterhours {
 
         let units = pledge(&env, &cfg, &holder, shares)?;
         w.reserved = add(w.reserved, limit)?;
+        w.pledged_units = add(w.pledged_units, units)?;
         save_window(&env, &w);
         env.storage()
             .persistent()
@@ -1079,6 +1156,9 @@ impl Afterhours {
         if !line.open {
             return Err(Error::LineClosed);
         }
+        if env.storage().persistent().has(&Key::Guardian(line_id)) {
+            return Err(Error::GuardianRequired);
+        }
         let now = env.ledger().timestamp();
         promote_pending(&mut line, now);
         if line.payees.len() >= MAX_PAYEES {
@@ -1100,6 +1180,84 @@ impl Afterhours {
         }
         .publish(&env);
         Ok(effective)
+    }
+
+    /// Holder attaches a post-quantum guardian key to a line (once). From
+    /// then on only an ML-DSA-65 signature by that key can add payees, so
+    /// no classical key, not even the holder's own, can add a destination.
+    pub fn set_guardian(env: Env, line_id: u64, public_key: BytesN<1952>) -> Result<(), Error> {
+        let line = load_line(&env, line_id)?;
+        line.holder.require_auth();
+        if !line.open {
+            return Err(Error::LineClosed);
+        }
+        let key = Key::Guardian(line_id);
+        if env.storage().persistent().has(&key) {
+            return Err(Error::GuardianAlreadySet);
+        }
+        env.storage().persistent().set(
+            &key,
+            &Guardian {
+                public_key,
+                nonce: 0,
+            },
+        );
+        bump_persistent(&env, &key);
+        GuardianSet { id: line_id }.publish(&env);
+        Ok(())
+    }
+
+    /// The exact bytes the guardian signs to add `payee` to the line next.
+    pub fn payee_message(env: Env, line_id: u64, payee: Address) -> Result<Bytes, Error> {
+        let g: Guardian = env
+            .storage()
+            .persistent()
+            .get(&Key::Guardian(line_id))
+            .ok_or(Error::NoGuardian)?;
+        Ok(payee_message(&env, line_id, &payee, g.nonce))
+    }
+
+    /// Add a payee with the guardian's ML-DSA-65 signature. Takes effect at
+    /// once; anyone may submit it (the signature is the authorization).
+    pub fn add_payee_pq(
+        env: Env,
+        line_id: u64,
+        payee: Address,
+        signature: BytesN<3309>,
+    ) -> Result<u64, Error> {
+        let mut line = load_line(&env, line_id)?;
+        if !line.open {
+            return Err(Error::LineClosed);
+        }
+        let key = Key::Guardian(line_id);
+        let mut g: Guardian = env
+            .storage()
+            .persistent()
+            .get(&key)
+            .ok_or(Error::NoGuardian)?;
+        let msg = payee_message(&env, line_id, &payee, g.nonce);
+        // Traps on a bad signature (FIPS 204, empty context).
+        env.crypto()
+            .ml_dsa_65_verify(&g.public_key, &msg, &signature, &Bytes::new(&env));
+        promote_pending(&mut line, env.ledger().timestamp());
+        if !line.payees.contains(&payee) {
+            if line.payees.len() >= MAX_PAYEES {
+                return Err(Error::TooManyPayees);
+            }
+            line.payees.push_back(payee.clone());
+        }
+        let nonce = g.nonce;
+        g.nonce += 1;
+        env.storage().persistent().set(&key, &g);
+        bump_persistent(&env, &key);
+        save_line(&env, line_id, &line);
+        PayeeAddedByGuardian {
+            id: line_id,
+            payee,
+            nonce,
+        }
+        .publish(&env);
+        Ok(g.nonce)
     }
 
     /// Holder removes a payee (or cancels a pending one) immediately.
@@ -1147,6 +1305,9 @@ impl Afterhours {
         let mut w = existing_window(&env, line.window)?;
         let released = line.limit - line.drawn;
         w.reserved = sub(w.reserved, released)?;
+        if line.advance == 0 {
+            w.pledged_units = sub(w.pledged_units, line.units)?;
+        }
         save_window(&env, &w);
         let mut returned = 0;
         if line.advance == 0 && line.units > 0 {
@@ -1225,6 +1386,67 @@ impl Afterhours {
             return Ok(0);
         }
         units_to_shares(&env, &TokenClient::new(&env, &cfg.fund), a.units)
+    }
+
+    /// Everything a risk desk checks on Monday morning, in one call.
+    pub fn solvency(env: Env) -> Result<Solvency, Error> {
+        let cfg = config(&env);
+        let now = env.ledger().timestamp();
+        let pool = env.current_contract_address();
+        let fund = TokenClient::new(&env, &cfg.fund);
+        let (nav, nav_timestamp) = match NavClient::new(&env, &cfg.nav).try_price(&u64::MAX) {
+            Ok(Ok(n)) => (n.price, n.timestamp),
+            _ => (0, 0),
+        };
+        let reserve: i128 = env.storage().instance().get(&Key::Reserve).unwrap_or(0);
+        let list: Vec<u64> = env
+            .storage()
+            .instance()
+            .get(&Key::Windows)
+            .unwrap_or(Vec::new(&env));
+        let mut windows = Vec::new(&env);
+        let mut claimed = reserve;
+        for cutoff in list.iter() {
+            let w = load_window(&env, cutoff);
+            claimed = add(claimed, w.cash)?;
+            let value = window_value(&cfg, &w, now)?;
+            let fees = sub(sub(sub(value, w.cash)?, w.principal_out)?, w.pending)?;
+            let collateral_shares = units_to_shares(&env, &fund, w.pledged_units)?;
+            let collateral_value = mul_div_floor(collateral_shares, nav, SCALE)?;
+            let debt = add(w.principal_out, fees)?;
+            let coverage_bps = if debt > 0 {
+                mul_div_floor(collateral_value, BPS, debt)?
+            } else {
+                -1
+            };
+            windows.push_back(WindowHealth {
+                cutoff,
+                cash: w.cash,
+                reserved: w.reserved,
+                lent: w.principal_out,
+                fees_accrued: fees,
+                pending_redemptions: w.pending,
+                value,
+                open: w.open,
+                loss: w.loss,
+                collateral_shares,
+                collateral_value,
+                coverage_bps,
+            });
+        }
+        let usdc_held = TokenClient::new(&env, &cfg.usdc).balance(&pool);
+        Ok(Solvency {
+            usdc_held,
+            usdc_claimed: claimed,
+            usdc_surplus: sub(usdc_held, claimed)?,
+            reserve,
+            shares_held: fund.balance(&pool),
+            shares_booked: env.storage().instance().get(&Key::BookShares).unwrap_or(0),
+            nav,
+            nav_timestamp,
+            paused: env.storage().instance().get(&Key::Paused).unwrap_or(false),
+            windows,
+        })
     }
 
     pub fn window(env: Env, window: u64) -> Window {
@@ -1358,6 +1580,27 @@ fn save_window(env: &Env, w: &Window) {
     let key = Key::Window(w.cutoff);
     env.storage().persistent().set(&key, w);
     bump_persistent(env, &key);
+    // Keep the list of live windows that solvency() reports on.
+    let live = w.cash > 0
+        || w.units > 0
+        || w.open > 0
+        || w.reserved > 0
+        || w.pending > 0
+        || w.pledged_units > 0;
+    let mut list: Vec<u64> = env
+        .storage()
+        .instance()
+        .get(&Key::Windows)
+        .unwrap_or(Vec::new(env));
+    let at = list.first_index_of(w.cutoff);
+    match (live, at) {
+        (true, None) => list.push_back(w.cutoff),
+        (false, Some(i)) => {
+            list.remove(i);
+        }
+        _ => return,
+    }
+    env.storage().instance().set(&Key::Windows, &list);
 }
 
 fn load_advance(env: &Env, id: u64) -> Result<Advance, Error> {
@@ -1414,6 +1657,18 @@ fn units_to_shares(env: &Env, fund: &TokenClient, units: i128) -> Result<i128, E
     let total: i128 = env.storage().instance().get(&Key::PledgeUnits).unwrap();
     let bal = pledged_balance(env, fund)?;
     mul_div_floor(units, bal + 1, total + VIRTUAL_UNITS)
+}
+
+/// Domain tag for guardian-signed payee additions.
+const PAYEE_DOMAIN: &[u8] = b"AFTERHOURS_PAYEE_V1";
+
+fn payee_message(env: &Env, line_id: u64, payee: &Address, nonce: u64) -> Bytes {
+    let mut m = Bytes::from_slice(env, PAYEE_DOMAIN);
+    m.append(&env.current_contract_address().to_xdr(env));
+    m.extend_from_array(&line_id.to_be_bytes());
+    m.append(&payee.clone().to_xdr(env));
+    m.extend_from_array(&nonce.to_be_bytes());
+    m
 }
 
 fn commitment_fee(cfg: &Config, limit: i128, secs: u64) -> Result<i128, Error> {
