@@ -122,6 +122,15 @@ pub struct Window {
 }
 
 #[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SyncReport {
+    pub dividend: i128,
+    pub clawback: i128,
+    pub frozen: bool,
+    pub paused: bool,
+}
+
+#[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AdvanceStatus {
     Active,
@@ -159,6 +168,8 @@ enum Key {
     PledgeUnits,
     /// Fund shares held for holders whose wallets were frozen when owed.
     UnclaimedTotal,
+    /// Fund shares the pool's books say it holds (pledged + unclaimed).
+    BookShares,
     Window(u64),
     Advance(u64),
     LpUnits(u64, Address),
@@ -246,6 +257,24 @@ pub struct Shortfall {
 
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DividendSynced {
+    pub shares: i128,
+    pub balance: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ClawbackDetected {
+    pub shares: i128,
+    pub balance: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PoolFrozen {}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PausedChanged {
     pub paused: bool,
 }
@@ -276,6 +305,7 @@ impl Afterhours {
         s.set(&Key::NextAdvance, &1u64);
         s.set(&Key::PledgeUnits, &0i128);
         s.set(&Key::UnclaimedTotal, &0i128);
+        s.set(&Key::BookShares, &0i128);
         bump(&env);
         Ok(())
     }
@@ -431,6 +461,7 @@ impl Afterhours {
         let units = mul_div_floor(shares, total_units + VIRTUAL_UNITS, pledged_balance + 1)?;
         positive(units)?;
         fund.transfer(&holder, &pool, &shares);
+        book_add(&env, shares)?;
         env.storage()
             .instance()
             .set(&Key::PledgeUnits, &add(total_units, units)?);
@@ -586,6 +617,7 @@ impl Afterhours {
             }),
         ]);
         let ticket = agent.request_redeem(&pool, &pool, &needed);
+        book_add(&env, -needed)?;
         let returned = give_shares(&env, &cfg, &a.holder, rest)?;
 
         w.principal_out = sub(w.principal_out, a.principal)?;
@@ -659,6 +691,52 @@ impl Afterhours {
         Ok(credited)
     }
 
+    /// Reconcile the pool's fund-share balance with its books. Anyone may
+    /// call. New shares (dividends) are recorded; they already raise every
+    /// advance's entitlement through the index. Missing shares (issuer
+    /// clawback) or a frozen pool wallet pause new deposits and advances.
+    pub fn sync(env: Env) -> Result<SyncReport, Error> {
+        let cfg = config(&env);
+        let pool = env.current_contract_address();
+        let balance = TokenClient::new(&env, &cfg.fund).balance(&pool);
+        let book: i128 = env.storage().instance().get(&Key::BookShares).unwrap_or(0);
+        let frozen = !fund_authorized(&env, &cfg, &pool);
+        let mut report = SyncReport {
+            dividend: 0,
+            clawback: 0,
+            frozen,
+            paused: false,
+        };
+        if balance > book {
+            report.dividend = balance - book;
+            DividendSynced {
+                shares: report.dividend,
+                balance,
+            }
+            .publish(&env);
+        } else if balance < book {
+            report.clawback = book - balance;
+            ClawbackDetected {
+                shares: report.clawback,
+                balance,
+            }
+            .publish(&env);
+        }
+        env.storage().instance().set(&Key::BookShares, &balance);
+        if frozen {
+            PoolFrozen {}.publish(&env);
+        }
+        if (frozen || report.clawback > 0)
+            && !env.storage().instance().get(&Key::Paused).unwrap_or(false)
+        {
+            env.storage().instance().set(&Key::Paused, &true);
+            PausedChanged { paused: true }.publish(&env);
+        }
+        report.paused = env.storage().instance().get(&Key::Paused).unwrap_or(false);
+        bump(&env);
+        Ok(report)
+    }
+
     /// Collect fund shares that couldn't be returned because the holder's
     /// wallet was frozen at the time.
     pub fn claim_shares(env: Env, holder: Address) -> Result<i128, Error> {
@@ -682,6 +760,7 @@ impl Afterhours {
             &holder,
             &amount,
         );
+        book_add(&env, -amount)?;
         Ok(amount)
     }
 
@@ -749,6 +828,10 @@ impl Afterhours {
             .persistent()
             .get(&Key::Unclaimed(holder))
             .unwrap_or(0)
+    }
+
+    pub fn book_shares(env: Env) -> i128 {
+        env.storage().instance().get(&Key::BookShares).unwrap_or(0)
     }
 
     pub fn is_paused(env: Env) -> bool {
@@ -900,13 +983,21 @@ fn checkpoint(cfg: &Config, a: &mut Advance, w: &mut Window, now: u64) -> Result
 /// frozen holders).
 fn pledged_balance(env: &Env, fund: &TokenClient) -> Result<i128, Error> {
     let unclaimed: i128 = env.storage().instance().get(&Key::UnclaimedTotal).unwrap();
-    sub(fund.balance(&env.current_contract_address()), unclaimed)
+    Ok(sub(fund.balance(&env.current_contract_address()), unclaimed)?.max(0))
 }
 
 fn units_to_shares(env: &Env, fund: &TokenClient, units: i128) -> Result<i128, Error> {
     let total: i128 = env.storage().instance().get(&Key::PledgeUnits).unwrap();
     let bal = pledged_balance(env, fund)?;
     mul_div_floor(units, bal + 1, total + VIRTUAL_UNITS)
+}
+
+fn book_add(env: &Env, delta: i128) -> Result<(), Error> {
+    let b: i128 = env.storage().instance().get(&Key::BookShares).unwrap_or(0);
+    env.storage()
+        .instance()
+        .set(&Key::BookShares, &add(b, delta)?);
+    Ok(())
 }
 
 /// Burn pledge units and hand the corresponding shares to the holder.
@@ -928,6 +1019,7 @@ fn give_shares(env: &Env, cfg: &Config, holder: &Address, shares: i128) -> Resul
     }
     if fund_authorized(env, cfg, holder) {
         TokenClient::new(env, &cfg.fund).transfer(&env.current_contract_address(), holder, &shares);
+        book_add(env, -shares)?;
     } else {
         let key = Key::Unclaimed(holder.clone());
         let held: i128 = env.storage().persistent().get(&key).unwrap_or(0);

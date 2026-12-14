@@ -1574,6 +1574,18 @@
                       "key": {
                         "vec": [
                           {
+                            "symbol": "BookShares"
+                          }
+                        ]
+                      },
+                      "val": {
+                        "i128": "40000000000"
+                      }
+                    },
+                    {
+                      "key": {
+                        "vec": [
+                          {
                             "symbol": "Config"
                           }
                         ]

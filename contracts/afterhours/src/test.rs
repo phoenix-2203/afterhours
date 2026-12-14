@@ -220,7 +220,10 @@ fn repay_returns_all_shares_plus_dividends() {
     assert_eq!(h.pool.advance(&id).status, AdvanceStatus::Repaid);
     // All shares and the dividend come back (to within index dust).
     let back = h.fund.balance(&holder);
-    assert!((1_001 * ONE - 2..=1_001 * ONE).contains(&back), "got {back}");
+    assert!(
+        (1_001 * ONE - 2..=1_001 * ONE).contains(&back),
+        "got {back}"
+    );
 }
 
 #[test]
@@ -873,4 +876,80 @@ fn bad_config_rejected() {
         env.register(Afterhours, (cfg,));
     }));
     assert!(r.is_err());
+}
+
+// ---------------- Sync: dividends, freeze, clawback ----------------
+
+#[test]
+fn sync_reports_dividend_shares() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    h.pool
+        .bridge(&holder, &(1_000 * ONE), &(100 * ONE), &holder);
+    h.agent
+        .pay_dividend(&vec![&h.env, h.pool.address.clone()], &1_000_000);
+    let r = h.pool.sync();
+    assert_eq!(r.dividend, ONE);
+    assert_eq!(r.clawback, 0);
+    assert!(!r.frozen && !r.paused);
+    assert_eq!(h.pool.book_shares(), 1_001 * ONE);
+}
+
+#[test]
+fn issuer_freeze_pauses_pool() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    h.agent.set_authorized(&h.pool.address, &false);
+    let r = h.pool.sync();
+    assert!(r.frozen && r.paused);
+    assert_eq!(
+        h.pool
+            .try_bridge(&holder, &(100 * ONE), &(10 * ONE), &holder),
+        Err(Ok(Error::Paused))
+    );
+}
+
+#[test]
+fn clawback_shortfall_written_down() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let a = h.holder(1_000 * ONE);
+    let b = h.holder(1_000 * ONE);
+    let ia = h.pool.bridge(&a, &(1_000 * ONE), &(100 * ONE), &a);
+    let ib = h.pool.bridge(&b, &(1_000 * ONE), &(100 * ONE), &b);
+    // Issuer claws back 200 shares from the pool.
+    h.agent.clawback(&h.pool.address, &(200 * ONE));
+    let r = h.pool.sync();
+    assert_eq!(r.clawback, 200 * ONE);
+    assert!(r.paused);
+    // Loss is shared pro rata; both advances now back 900 shares.
+    assert!((h.pool.pledged_shares(&ia) - 900 * ONE).abs() <= 2);
+    assert!((h.pool.pledged_shares(&ib) - 900 * ONE).abs() <= 2);
+    // Repayment still works while paused and returns the reduced shares.
+    let owed = h.pool.owed(&ia);
+    h.pool.repay(&a, &ia, &owed);
+    assert!((h.fund.balance(&a) - 900 * ONE).abs() <= 2);
+}
+
+#[test]
+fn share_conservation_through_full_cycle() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let a = h.holder(1_000 * ONE);
+    let b = h.holder(500 * ONE);
+    let ia = h.pool.bridge(&a, &(1_000 * ONE), &(200 * ONE), &a);
+    let ib = h.pool.bridge(&b, &(500 * ONE), &(100 * ONE), &b);
+    h.agent
+        .pay_dividend(&vec![&h.env, h.pool.address.clone()], &5_000_000);
+    h.pool.sync();
+    let owed = h.pool.owed(&ia);
+    h.pool.repay(&a, &ia, &owed);
+    h.at(h.pool.advance(&ib).maturity);
+    h.pool.mature(&ib);
+    // Books always match the real balance; only index dust remains.
+    assert_eq!(h.pool.book_shares(), h.fund.balance(&h.pool.address));
+    assert_eq!(h.pool.sync().dividend, 0);
+    assert!(h.fund.balance(&h.pool.address) <= 4);
 }
