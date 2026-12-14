@@ -7,7 +7,7 @@ use nav_attestor::{NavAttestor, NavAttestorClient, Sig};
 use soroban_sdk::{
     testutils::{Address as _, IssuerFlags, Ledger},
     token::{StellarAssetClient, TokenClient},
-    vec, Address, BytesN, Env, Vec,
+    vec, Address, BytesN, Env, IntoVal, Vec,
 };
 
 const ONE: i128 = 10_000_000;
@@ -967,12 +967,14 @@ fn share_conservation_through_full_cycle() {
 fn open_line(h: &H, holder: &Address, shares: i128, limit: i128) -> (u64, Address, Address) {
     let drawer = Address::generate(&h.env);
     let payee = Address::generate(&h.env);
+    let max_fee = h.pool.line_fee(&limit);
     let id = h.pool.open_line(
         holder,
         &shares,
         &limit,
         &drawer,
         &vec![&h.env, payee.clone()],
+        &max_fee,
     );
     (id, drawer, payee)
 }
@@ -1239,7 +1241,8 @@ fn line_over_haircut_rejected() {
             &(1_000 * ONE),
             &(995 * ONE),
             &drawer,
-            &vec![&h.env, drawer.clone()]
+            &vec![&h.env, drawer.clone()],
+            &(100 * ONE)
         ),
         Err(Ok(Error::HaircutBreached))
     );
@@ -1252,8 +1255,14 @@ fn line_needs_a_payee_and_at_most_five() {
     let holder = h.holder(1_000 * ONE);
     let d = Address::generate(&h.env);
     assert_eq!(
-        h.pool
-            .try_open_line(&holder, &(1_000 * ONE), &(100 * ONE), &d, &Vec::new(&h.env)),
+        h.pool.try_open_line(
+            &holder,
+            &(1_000 * ONE),
+            &(100 * ONE),
+            &d,
+            &Vec::new(&h.env),
+            &ONE
+        ),
         Err(Ok(Error::TooManyPayees))
     );
     let mut six = Vec::new(&h.env);
@@ -1262,7 +1271,77 @@ fn line_needs_a_payee_and_at_most_five() {
     }
     assert_eq!(
         h.pool
-            .try_open_line(&holder, &(1_000 * ONE), &(100 * ONE), &d, &six),
+            .try_open_line(&holder, &(1_000 * ONE), &(100 * ONE), &d, &six, &ONE),
         Err(Ok(Error::TooManyPayees))
+    );
+}
+
+// ---------------- Signed amounts never depend on the clock ----------------
+
+#[test]
+fn repay_signs_exact_amount_and_refunds_excess() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(2_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(2_000 * ONE), &(1_000 * ONE), &holder);
+    // Quote, then let time pass before the payment lands.
+    let quoted = h.pool.owed(&id);
+    h.at(T0 + 5_000);
+    let before = h.usdc.balance(&holder);
+    let buffer = quoted + ONE;
+    let paid = h.pool.repay(&holder, &id, &buffer);
+    // The signed transfer was exactly `buffer`; the excess came back.
+    let auths = h.env.auths();
+    let sub = &auths[0].1.sub_invocations[0];
+    assert_eq!(
+        sub.function,
+        soroban_sdk::testutils::AuthorizedFunction::Contract((
+            h.usdc.address.clone(),
+            soroban_sdk::symbol_short!("transfer"),
+            (holder.clone(), h.pool.address.clone(), buffer).into_val(&h.env),
+        ))
+    );
+    assert_eq!(h.usdc.balance(&holder), before - paid);
+    assert_eq!(h.pool.advance(&id).status, AdvanceStatus::Repaid);
+}
+
+#[test]
+fn line_fee_quote_is_a_safe_max_after_time_passes() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let quote = h.pool.line_fee(&(2_000 * ONE));
+    h.at(T0 + 30); // lands later: the true fee is a little lower
+    let before = h.usdc.balance(&holder);
+    h.pool.open_line(
+        &holder,
+        &(5_000 * ONE),
+        &(2_000 * ONE),
+        &Address::generate(&h.env),
+        &vec![&h.env, Address::generate(&h.env)],
+        &quote,
+    );
+    let charged = before - h.usdc.balance(&holder);
+    assert!(charged <= quote && charged > 0);
+}
+
+#[test]
+fn line_fee_above_max_rejected() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let quote = h.pool.line_fee(&(2_000 * ONE));
+    assert_eq!(
+        h.pool.try_open_line(
+            &holder,
+            &(5_000 * ONE),
+            &(2_000 * ONE),
+            &Address::generate(&h.env),
+            &vec![&h.env, Address::generate(&h.env)],
+            &(quote - 1),
+        ),
+        Err(Ok(Error::FeeAboveMax))
     );
 }

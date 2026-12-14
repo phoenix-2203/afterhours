@@ -70,6 +70,7 @@ pub enum Error {
     TooManyPayees = 28,
     LineExpired = 29,
     NotYourLine = 30,
+    FeeAboveMax = 31,
 }
 
 #[contracttype]
@@ -623,7 +624,15 @@ impl Afterhours {
         let fees = add(a.fee_due, top_up)?;
         let owed = add(fees, a.principal)?;
         let pay = amount.min(owed);
-        TokenClient::new(&env, &cfg.usdc).transfer(&payer, env.current_contract_address(), &pay);
+        // Pull exactly what the payer signed for, then refund any excess:
+        // the amount owed grows every second, so a signed transfer of
+        // "what is owed" would never match by the time it lands.
+        let usdc = TokenClient::new(&env, &cfg.usdc);
+        let pool = env.current_contract_address();
+        usdc.transfer(&payer, &pool, &amount);
+        if amount > pay {
+            usdc.transfer(&pool, &payer, &(amount - pay));
+        }
 
         // Order: checkpointed fees, then principal, then any minimum-fee top-up.
         let fee_part = pay.min(a.fee_due);
@@ -879,6 +888,7 @@ impl Afterhours {
         limit: i128,
         drawer: Address,
         payees: Vec<Address>,
+        max_fee: i128,
     ) -> Result<u64, Error> {
         holder.require_auth();
         let cfg = config(&env);
@@ -912,15 +922,18 @@ impl Afterhours {
         check_collateral(&cfg, shares, nav, limit, window - now)?;
 
         // Commitment fee: paid now for the guarantee, whether drawn or not.
-        let commitment = mul_div_ceil(
-            limit
-                .checked_mul(cfg.commitment_bps)
-                .ok_or(Error::MathOverflow)?,
-            (window - now) as i128,
-            BPS * math::YEAR,
-        )?;
-        if commitment > 0 {
-            TokenClient::new(&env, &cfg.usdc).transfer(&holder, &pool, &commitment);
+        // The holder authorizes `max_fee` (a fixed amount, so the signed
+        // transfer can't drift with the clock) and gets the excess back.
+        let commitment = commitment_fee(&cfg, limit, window - now)?;
+        if commitment > max_fee {
+            return Err(Error::FeeAboveMax);
+        }
+        if max_fee > 0 {
+            let usdc = TokenClient::new(&env, &cfg.usdc);
+            usdc.transfer(&holder, &pool, &max_fee);
+            if max_fee > commitment {
+                usdc.transfer(&pool, &holder, &(max_fee - commitment));
+            }
             let to_reserve = mul_div_floor(commitment, cfg.reserve_bps, BPS)?;
             let r: i128 = env.storage().instance().get(&Key::Reserve).unwrap_or(0);
             env.storage()
@@ -1167,6 +1180,15 @@ impl Afterhours {
         load_line(&env, id)
     }
 
+    /// Commitment fee for a standby line of `limit` opened now.
+    pub fn line_fee(env: Env, limit: i128) -> Result<i128, Error> {
+        let cfg = config(&env);
+        let now = env.ledger().timestamp();
+        let window =
+            TransferAgentClient::new(&env, &cfg.agent).next_settlement(&(now + cfg.grace_secs));
+        commitment_fee(&cfg, limit, window - now)
+    }
+
     /// First-loss reserve balance (USDC).
     pub fn reserve(env: Env) -> i128 {
         env.storage().instance().get(&Key::Reserve).unwrap_or(0)
@@ -1391,6 +1413,16 @@ fn units_to_shares(env: &Env, fund: &TokenClient, units: i128) -> Result<i128, E
     let total: i128 = env.storage().instance().get(&Key::PledgeUnits).unwrap();
     let bal = pledged_balance(env, fund)?;
     mul_div_floor(units, bal + 1, total + VIRTUAL_UNITS)
+}
+
+fn commitment_fee(cfg: &Config, limit: i128, secs: u64) -> Result<i128, Error> {
+    mul_div_ceil(
+        limit
+            .checked_mul(cfg.commitment_bps)
+            .ok_or(Error::MathOverflow)?,
+        secs as i128,
+        BPS * math::YEAR,
+    )
 }
 
 fn free_cash(w: &Window) -> i128 {
