@@ -1,0 +1,876 @@
+extern crate std;
+
+use super::*;
+use ed25519_dalek::{Signer, SigningKey};
+use mock_transfer_agent::{Calendar, MockTransferAgent, MockTransferAgentClient};
+use nav_attestor::{NavAttestor, NavAttestorClient, Sig};
+use soroban_sdk::{
+    testutils::{Address as _, IssuerFlags, Ledger},
+    token::{StellarAssetClient, TokenClient},
+    vec, Address, BytesN, Env, Vec,
+};
+
+const ONE: i128 = 10_000_000;
+/// Fri 2027-01-15 08:00:00 UTC, a weekday morning.
+const T0: u64 = 1_800_000_000;
+const PERIOD: u64 = 600;
+const GRACE: u64 = 120;
+
+struct H {
+    env: Env,
+    pool: AfterhoursClient<'static>,
+    agent: MockTransferAgentClient<'static>,
+    nav: NavAttestorClient<'static>,
+    keys: [SigningKey; 3],
+    seq: core::cell::Cell<u64>,
+    fund: TokenClient<'static>,
+    usdc: TokenClient<'static>,
+    usdc_admin: StellarAssetClient<'static>,
+    admin: Address,
+}
+
+fn key(i: u8) -> SigningKey {
+    SigningKey::from_bytes(&[i + 1; 32])
+}
+
+fn base_config(env: &Env) -> Config {
+    Config {
+        admin: Address::generate(env),
+        fund: Address::generate(env),
+        usdc: Address::generate(env),
+        nav: Address::generate(env),
+        agent: Address::generate(env),
+        haircut_bps: 50,
+        rate_bps: 400,
+        min_fee_secs: 3_600,
+        grace_secs: GRACE,
+        nav_floor: 9_950_000,
+        nav_age_weekday: 26 * 3_600,
+        nav_age_weekend: 74 * 3_600,
+        borrower_cap_bps: 2_500,
+        min_deposit: ONE,
+        lp_mode: LpMode::Open,
+    }
+}
+
+fn setup_with(mode: LpMode) -> H {
+    let env = Env::default();
+    env.mock_all_auths();
+    env.cost_estimate().budget().reset_unlimited();
+    env.ledger().set_timestamp(T0);
+
+    let fund_sac = env.register_stellar_asset_contract_v2(Address::generate(&env));
+    fund_sac.issuer().set_flag(IssuerFlags::RequiredFlag);
+    fund_sac.issuer().set_flag(IssuerFlags::RevocableFlag);
+    fund_sac.issuer().set_flag(IssuerFlags::ClawbackEnabledFlag);
+    let fund = fund_sac.address();
+    let usdc = env
+        .register_stellar_asset_contract_v2(Address::generate(&env))
+        .address();
+
+    let keys = [key(0), key(1), key(2)];
+    let pubs = vec![
+        &env,
+        BytesN::from_array(&env, &keys[0].verifying_key().to_bytes()),
+        BytesN::from_array(&env, &keys[1].verifying_key().to_bytes()),
+        BytesN::from_array(&env, &keys[2].verifying_key().to_bytes()),
+    ];
+    let nav = env.register(NavAttestor, (fund.clone(), pubs, 2u32));
+    let agent = env.register(
+        MockTransferAgent,
+        (
+            Address::generate(&env),
+            fund.clone(),
+            usdc.clone(),
+            nav.clone(),
+            74 * 3_600u64,
+            Calendar {
+                period: PERIOD,
+                offset: 0,
+                skip_weekends: false,
+            },
+        ),
+    );
+    StellarAssetClient::new(&env, &fund).set_admin(&agent);
+
+    let mut cfg = base_config(&env);
+    cfg.fund = fund.clone();
+    cfg.usdc = usdc.clone();
+    cfg.nav = nav.clone();
+    cfg.agent = agent.clone();
+    cfg.lp_mode = mode;
+    let admin = cfg.admin.clone();
+    let pool = env.register(Afterhours, (cfg,));
+
+    let h = H {
+        pool: AfterhoursClient::new(&env, &pool),
+        agent: MockTransferAgentClient::new(&env, &agent),
+        nav: NavAttestorClient::new(&env, &nav),
+        keys,
+        seq: core::cell::Cell::new(0),
+        fund: TokenClient::new(&env, &fund),
+        usdc: TokenClient::new(&env, &usdc),
+        usdc_admin: StellarAssetClient::new(&env, &usdc),
+        admin,
+        env,
+    };
+    h.agent.set_authorized(&h.pool.address, &true);
+    h.publish_nav(ONE);
+    // Transfer agent float for redemptions.
+    h.usdc_admin.mint(&h.agent.address, &(1_000_000 * ONE));
+    h
+}
+
+fn setup() -> H {
+    setup_with(LpMode::Open)
+}
+
+impl H {
+    fn now(&self) -> u64 {
+        self.env.ledger().timestamp()
+    }
+
+    fn at(&self, ts: u64) {
+        self.env.ledger().set_timestamp(ts);
+    }
+
+    fn publish_nav(&self, price: i128) {
+        let ts = self.now();
+        let seq = self.seq.get() + 1;
+        self.seq.set(seq);
+        let msg = self.nav.message(&price, &ts, &seq);
+        let mut buf = std::vec![0u8; msg.len() as usize];
+        msg.copy_into_slice(&mut buf);
+        let mut sigs = Vec::new(&self.env);
+        for i in [0u32, 1] {
+            sigs.push_back(Sig {
+                signer: i,
+                signature: BytesN::from_array(
+                    &self.env,
+                    &self.keys[i as usize].sign(&buf).to_bytes(),
+                ),
+            });
+        }
+        self.nav.submit(&price, &ts, &seq, &sigs);
+    }
+
+    /// The window an advance drawn now would land in.
+    fn current_window(&self) -> u64 {
+        self.agent.next_settlement(&(self.now() + GRACE))
+    }
+
+    fn lp(&self, amount: i128) -> Address {
+        let lp = Address::generate(&self.env);
+        self.usdc_admin.mint(&lp, &amount);
+        self.pool.lp_deposit(&lp, &self.current_window(), &amount);
+        lp
+    }
+
+    /// An approved holder owning `shares` fund shares (bought at NAV 1.0).
+    fn holder(&self, shares: i128) -> Address {
+        let h = Address::generate(&self.env);
+        self.agent.set_authorized(&h, &true);
+        self.usdc_admin.mint(&h, &shares);
+        self.agent.subscribe(&h, &shares);
+        // Spare cash for fees.
+        self.usdc_admin.mint(&h, &(100 * ONE));
+        h
+    }
+}
+
+// ---------------- Bridge ----------------
+
+#[test]
+fn bridge_pays_usdc_and_holds_shares() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let payee = Address::generate(&h.env);
+    let id = h.pool.bridge(&holder, &(1_000 * ONE), &(900 * ONE), &payee);
+
+    assert_eq!(h.usdc.balance(&payee), 900 * ONE);
+    assert_eq!(h.fund.balance(&holder), 0);
+    assert_eq!(h.fund.balance(&h.pool.address), 1_000 * ONE);
+    let a = h.pool.advance(&id);
+    assert_eq!(a.status, AdvanceStatus::Active);
+    assert_eq!(a.window, h.current_window());
+    assert_eq!(a.maturity, a.window - GRACE);
+    assert_eq!(h.pool.capacity(&a.window), 9_100 * ONE);
+    // Holder still owns (economically) about all 1,000 shares.
+    assert!(h.pool.pledged_shares(&id) >= 1_000 * ONE - 1);
+}
+
+#[test]
+fn repay_returns_all_shares_plus_dividends() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(500 * ONE), &holder);
+
+    // A weekend dividend of 0.1% lands on the pool as new shares.
+    h.agent
+        .pay_dividend(&vec![&h.env, h.pool.address.clone()], &1_000_000);
+    assert_eq!(h.fund.balance(&h.pool.address), 1_001 * ONE);
+
+    h.at(T0 + 60);
+    let owed = h.pool.owed(&id);
+    h.pool.repay(&holder, &id, &owed);
+    assert_eq!(h.pool.advance(&id).status, AdvanceStatus::Repaid);
+    // All shares and the dividend come back (to within index dust).
+    let back = h.fund.balance(&holder);
+    assert!((1_001 * ONE - 2..=1_001 * ONE).contains(&back), "got {back}");
+}
+
+#[test]
+fn dividends_split_pro_rata_across_two_advances() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let a = h.holder(3_000 * ONE);
+    let b = h.holder(1_000 * ONE);
+    let ia = h.pool.bridge(&a, &(3_000 * ONE), &(1_000 * ONE), &a);
+    let ib = h.pool.bridge(&b, &(1_000 * ONE), &(500 * ONE), &b);
+    h.agent
+        .pay_dividend(&vec![&h.env, h.pool.address.clone()], &10_000_000); // 1%
+    let sa = h.pool.pledged_shares(&ia);
+    let sb = h.pool.pledged_shares(&ib);
+    assert!((sa - 3_030 * ONE).abs() <= 2, "a {sa}");
+    assert!((sb - 1_010 * ONE).abs() <= 2, "b {sb}");
+}
+
+#[test]
+fn bridge_rejected_over_capacity() {
+    let h = setup();
+    h.lp(100 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    assert_eq!(
+        h.pool
+            .try_bridge(&holder, &(1_000 * ONE), &(101 * ONE), &holder),
+        Err(Ok(Error::OverCapacity))
+    );
+}
+
+#[test]
+fn bridge_rejected_over_borrower_cap() {
+    let h = setup();
+    h.lp(1_000 * ONE); // cap 25% = 250
+    let holder = h.holder(1_000 * ONE);
+    h.pool.bridge(&holder, &(400 * ONE), &(200 * ONE), &holder);
+    assert_eq!(
+        h.pool
+            .try_bridge(&holder, &(400 * ONE), &(51 * ONE), &holder),
+        Err(Ok(Error::OverBorrowerCap))
+    );
+}
+
+#[test]
+fn bridge_rejected_when_haircut_breached() {
+    let h = setup();
+    h.lp(100_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    // 1,000 shares at 1.00 less 0.5% = 995; fee to settlement must fit too.
+    assert_eq!(
+        h.pool
+            .try_bridge(&holder, &(1_000 * ONE), &(995 * ONE), &holder),
+        Err(Ok(Error::HaircutBreached))
+    );
+    h.pool
+        .bridge(&holder, &(1_000 * ONE), &(994 * ONE), &holder);
+}
+
+#[test]
+fn unauthorized_holder_cannot_bridge() {
+    let h = setup();
+    h.lp(1_000 * ONE);
+    let holder = h.holder(100 * ONE);
+    h.agent.set_authorized(&holder, &false);
+    assert_eq!(
+        h.pool
+            .try_bridge(&holder, &(100 * ONE), &(10 * ONE), &holder),
+        Err(Ok(Error::NotAuthorizedHolder))
+    );
+}
+
+#[test]
+fn no_trustline_counts_as_unauthorized() {
+    let h = setup();
+    h.lp(1_000 * ONE);
+    let stranger = Address::generate(&h.env);
+    assert_eq!(
+        h.pool.try_bridge(&stranger, &ONE, &ONE, &stranger),
+        Err(Ok(Error::NotAuthorizedHolder))
+    );
+}
+
+#[test]
+fn pool_must_be_approved_by_issuer() {
+    let h = setup();
+    h.lp(1_000 * ONE);
+    let holder = h.holder(100 * ONE);
+    h.agent.set_authorized(&h.pool.address, &false);
+    assert_eq!(
+        h.pool
+            .try_bridge(&holder, &(100 * ONE), &(10 * ONE), &holder),
+        Err(Ok(Error::PoolNotApproved))
+    );
+}
+
+#[test]
+fn stale_nav_blocks_bridge() {
+    let h = setup();
+    h.lp(1_000 * ONE);
+    let holder = h.holder(100 * ONE);
+    // Friday + 27h = Saturday 11:00: weekend allowance (74h) still OK.
+    h.at(T0 + 27 * 3_600);
+    let w = h.current_window();
+    let lp = Address::generate(&h.env);
+    h.usdc_admin.mint(&lp, &(1_000 * ONE));
+    h.pool.lp_deposit(&lp, &w, &(1_000 * ONE));
+    h.pool.bridge(&holder, &(50 * ONE), &(10 * ONE), &holder);
+    // Tuesday: beyond both allowances.
+    h.at(T0 + 4 * 86_400);
+    assert_eq!(
+        h.pool
+            .try_bridge(&holder, &(50 * ONE), &(10 * ONE), &holder),
+        Err(Ok(Error::NavStale))
+    );
+}
+
+#[test]
+fn nav_below_floor_blocks_bridge() {
+    let h = setup();
+    h.lp(1_000 * ONE);
+    let holder = h.holder(100 * ONE);
+    h.at(T0 + 1);
+    h.publish_nav(9_940_000); // 0.994 < 0.995 floor
+    assert_eq!(
+        h.pool
+            .try_bridge(&holder, &(100 * ONE), &(10 * ONE), &holder),
+        Err(Ok(Error::NavBelowFloor))
+    );
+}
+
+// ---------------- Fees and repayment ----------------
+
+#[test]
+fn fee_accrues_per_second_with_minimum() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(2_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(2_000 * ONE), &(1_000 * ONE), &holder);
+    // 1 minute in, the 1-hour minimum applies: 1000 × 4% × 3600/yr.
+    h.at(T0 + 60);
+    let min_fee = math::fee(1_000 * ONE, 400, 3_600).unwrap();
+    assert_eq!(h.pool.owed(&id), 1_000 * ONE + min_fee);
+    // 2 hours in, the per-second fee is above the minimum.
+    h.at(T0 + 7_200);
+    let fee_2h = math::fee(1_000 * ONE, 400, 7_200).unwrap();
+    assert_eq!(h.pool.owed(&id), 1_000 * ONE + fee_2h);
+    assert!(fee_2h > min_fee);
+}
+
+#[test]
+fn early_repay_pays_less() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(2_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(2_000 * ONE), &(1_000 * ONE), &holder);
+    h.at(T0 + 2 * 3_600);
+    let early = h.pool.owed(&id);
+    h.at(T0 + 5 * 3_600);
+    let late = h.pool.owed(&id);
+    assert!(early < late);
+}
+
+#[test]
+fn quote_matches_owed() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(2_000 * ONE);
+    let q = h.pool.quote(&(1_000 * ONE), &(T0 + 7_200));
+    let id = h
+        .pool
+        .bridge(&holder, &(2_000 * ONE), &(1_000 * ONE), &holder);
+    h.at(T0 + 7_200);
+    assert_eq!(h.pool.owed(&id), 1_000 * ONE + q);
+}
+
+#[test]
+fn partial_repay_then_close() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(2_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(2_000 * ONE), &(1_000 * ONE), &holder);
+    h.at(T0 + 7_200);
+    h.pool.repay(&holder, &id, &(400 * ONE));
+    let a = h.pool.advance(&id);
+    assert_eq!(a.status, AdvanceStatus::Active);
+    assert!(a.principal < 1_000 * ONE && a.principal > 600 * ONE);
+    h.at(T0 + 10_800);
+    let owed = h.pool.owed(&id);
+    h.pool.repay(&holder, &id, &owed);
+    assert_eq!(h.pool.advance(&id).status, AdvanceStatus::Repaid);
+    assert!(h.fund.balance(&holder) >= 2_000 * ONE - 2);
+}
+
+#[test]
+fn minimum_fee_cannot_be_dodged_by_paying_principal_only() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(2_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(2_000 * ONE), &(1_000 * ONE), &holder);
+    h.at(T0 + 10);
+    // Pays exactly the principal plus the 10s of accrued fee, not the minimum.
+    let accrued = math::fee(1_000 * ONE, 400, 10).unwrap();
+    h.pool.repay(&holder, &id, &(1_000 * ONE + accrued));
+    let a = h.pool.advance(&id);
+    assert_eq!(
+        a.status,
+        AdvanceStatus::Active,
+        "must stay open until min fee paid"
+    );
+    assert_eq!(a.principal, 0);
+    let rest = h.pool.owed(&id);
+    assert_eq!(rest, math::fee(1_000 * ONE, 400, 3_600).unwrap() - accrued);
+    h.pool.repay(&holder, &id, &rest);
+    assert_eq!(h.pool.advance(&id).status, AdvanceStatus::Repaid);
+}
+
+#[test]
+fn overpayment_is_capped_at_owed() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(2_000 * ONE);
+    h.usdc_admin.mint(&holder, &(5_000 * ONE));
+    let id = h
+        .pool
+        .bridge(&holder, &(2_000 * ONE), &(1_000 * ONE), &holder);
+    h.at(T0 + 7_200);
+    let owed = h.pool.owed(&id);
+    let before = h.usdc.balance(&holder);
+    let paid = h.pool.repay(&holder, &id, &(5_000 * ONE));
+    assert_eq!(paid, owed);
+    assert_eq!(h.usdc.balance(&holder), before - owed);
+}
+
+#[test]
+fn anyone_can_repay_for_holder() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(2_000 * ONE);
+    let friend = Address::generate(&h.env);
+    h.usdc_admin.mint(&friend, &(2_000 * ONE));
+    let id = h
+        .pool
+        .bridge(&holder, &(2_000 * ONE), &(1_000 * ONE), &holder);
+    let owed = h.pool.owed(&id);
+    h.pool.repay(&friend, &id, &owed);
+    assert!(h.fund.balance(&holder) >= 2_000 * ONE - 2);
+}
+
+// ---------------- Default by redemption ----------------
+
+#[test]
+fn mature_before_maturity_fails() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(500 * ONE), &holder);
+    assert_eq!(h.pool.try_mature(&id), Err(Ok(Error::NotMatured)));
+}
+
+#[test]
+fn mature_redeems_only_debt_plus_fee_and_returns_rest() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(500 * ONE), &holder);
+    let a = h.pool.advance(&id);
+    h.at(a.maturity);
+    h.pool.mature(&id);
+    let a = h.pool.advance(&id);
+    assert_eq!(a.status, AdvanceStatus::Redeeming);
+    // Owed ≈ 500 + fee; shares redeemed = owed / (1.0 × 0.995), rounded up.
+    let expected = math::mul_div_ceil(a.owed_at_settlement, SCALE, 9_950_000).unwrap();
+    assert_eq!(a.redeemed_shares, expected);
+    assert!(a.redeemed_shares < 504 * ONE);
+    // Everything else went straight back to the holder.
+    let back = h.fund.balance(&holder);
+    assert!(
+        (back + a.redeemed_shares - 1_000 * ONE).abs() <= 2,
+        "back {back}"
+    );
+    assert_eq!(h.agent.ticket(&a.ticket).shares, a.redeemed_shares);
+}
+
+#[test]
+fn mature_works_without_mocked_auth() {
+    // The pool must authorize its own share transfer to the agent.
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(500 * ONE), &holder);
+    h.at(h.pool.advance(&id).maturity);
+    h.env.set_auths(&[]);
+    h.pool.mature(&id);
+    assert_eq!(h.pool.advance(&id).status, AdvanceStatus::Redeeming);
+}
+
+#[test]
+fn settle_credits_window_and_lps_whole() {
+    let h = setup();
+    let lp = h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(500 * ONE), &holder);
+    let a = h.pool.advance(&id);
+    h.at(a.maturity);
+    h.pool.mature(&id);
+    assert_eq!(h.pool.try_settle(&id), Err(Ok(Error::RedemptionPending)));
+
+    h.at(a.window);
+    h.agent.settle(&h.pool.advance(&id).ticket);
+    let usdc_before = h.usdc.balance(&holder);
+    h.pool.settle(&id);
+    let a = h.pool.advance(&id);
+    assert_eq!(a.status, AdvanceStatus::Settled);
+    // Haircut buffer comes back to the holder in USDC.
+    assert!(h.usdc.balance(&holder) > usdc_before);
+
+    let w = h.pool.window(&a.window);
+    assert_eq!(w.open, 0);
+    assert_eq!(w.loss, 0);
+    assert_eq!(w.cash, 10_000 * ONE - 500 * ONE + a.owed_at_settlement);
+    let units = h.pool.lp_units(&a.window, &lp);
+    let out = h.pool.lp_withdraw(&lp, &a.window, &units);
+    assert_eq!(out, w.cash);
+    assert!(out > 10_000 * ONE);
+}
+
+#[test]
+fn late_transfer_agent_settlement_delays_but_does_not_lose() {
+    let h = setup();
+    let lp = h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(500 * ONE), &holder);
+    let a = h.pool.advance(&id);
+    h.at(a.maturity);
+    h.pool.mature(&id);
+    // Back office is a day late; LPs are locked, not lost.
+    h.at(a.window + 86_400);
+    let units = h.pool.lp_units(&a.window, &lp);
+    assert_eq!(
+        h.pool.try_lp_withdraw(&lp, &a.window, &units),
+        Err(Ok(Error::WindowLocked))
+    );
+    h.publish_nav(ONE);
+    h.agent.settle(&h.pool.advance(&id).ticket);
+    h.pool.settle(&id);
+    assert!(h.pool.lp_withdraw(&lp, &a.window, &units) > 10_000 * ONE);
+}
+
+#[test]
+fn default_with_nav_change_uses_attested_nav() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(500 * ONE), &holder);
+    let a = h.pool.advance(&id);
+    h.at(a.maturity);
+    h.publish_nav(ONE + ONE / 50); // NAV 1.02 at maturity: fewer shares needed
+    h.pool.mature(&id);
+    let a = h.pool.advance(&id);
+    let expected = math::mul_div_ceil(
+        a.owed_at_settlement,
+        SCALE,
+        math::mul_div_floor(ONE + ONE / 50, 9_950, 10_000).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(a.redeemed_shares, expected);
+}
+
+#[test]
+fn nav_drop_beyond_buffer_is_a_recorded_shortfall() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(500 * ONE), &holder);
+    let a = h.pool.advance(&id);
+    h.at(a.maturity);
+    h.pool.mature(&id);
+    h.at(a.window);
+    h.publish_nav(ONE * 98 / 100); // 2% drop, more than the 0.5% buffer
+    h.agent.settle(&h.pool.advance(&id).ticket);
+    h.pool.settle(&id);
+    let w = h.pool.window(&a.window);
+    assert!(w.loss > 0);
+}
+
+#[test]
+fn frozen_holder_shares_held_for_claim() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(500 * ONE), &holder);
+    h.agent.set_authorized(&holder, &false);
+    h.at(h.pool.advance(&id).maturity);
+    h.pool.mature(&id);
+    let held = h.pool.unclaimed(&holder);
+    assert!(held > 490 * ONE);
+    assert_eq!(
+        h.pool.try_claim_shares(&holder),
+        Err(Ok(Error::NotAuthorizedHolder))
+    );
+    h.agent.set_authorized(&holder, &true);
+    assert_eq!(h.pool.claim_shares(&holder), held);
+    assert_eq!(h.fund.balance(&holder), held);
+}
+
+// ---------------- Lenders and windows ----------------
+
+#[test]
+fn lp_cannot_withdraw_before_cutoff() {
+    let h = setup();
+    let lp = h.lp(1_000 * ONE);
+    let w = h.current_window();
+    let units = h.pool.lp_units(&w, &lp);
+    assert_eq!(
+        h.pool.try_lp_withdraw(&lp, &w, &units),
+        Err(Ok(Error::WindowLocked))
+    );
+    h.at(w);
+    assert_eq!(h.pool.lp_withdraw(&lp, &w, &units), 1_000 * ONE);
+}
+
+#[test]
+fn lp_cannot_withdraw_while_advances_open() {
+    let h = setup();
+    let lp = h.lp(1_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(200 * ONE), &holder);
+    let w = h.pool.advance(&id).window;
+    h.at(w);
+    let units = h.pool.lp_units(&w, &lp);
+    assert_eq!(
+        h.pool.try_lp_withdraw(&lp, &w, &units),
+        Err(Ok(Error::WindowLocked))
+    );
+}
+
+#[test]
+fn repaid_window_pays_lps_fees() {
+    let h = setup();
+    let lp = h.lp(1_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(200 * ONE), &holder);
+    h.at(T0 + 300);
+    let owed = h.pool.owed(&id);
+    h.pool.repay(&holder, &id, &owed);
+    let w = h.pool.advance(&id).window;
+    h.at(w);
+    let units = h.pool.lp_units(&w, &lp);
+    assert_eq!(h.pool.lp_withdraw(&lp, &w, &units), 800 * ONE + owed);
+}
+
+#[test]
+fn two_lps_share_fees_pro_rata() {
+    let h = setup();
+    let lp1 = h.lp(3_000 * ONE);
+    let lp2 = h.lp(1_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(500 * ONE), &holder);
+    h.at(T0 + 300);
+    let owed = h.pool.owed(&id);
+    h.pool.repay(&holder, &id, &owed);
+    let w = h.pool.advance(&id).window;
+    h.at(w);
+    let o1 = h.pool.lp_withdraw(&lp1, &w, &h.pool.lp_units(&w, &lp1));
+    let o2 = h.pool.lp_withdraw(&lp2, &w, &h.pool.lp_units(&w, &lp2));
+    let fee = owed - 500 * ONE;
+    assert!((o1 - (3_000 * ONE + fee * 3 / 4)).abs() <= 2, "o1 {o1}");
+    assert!((o2 - (1_000 * ONE + fee / 4)).abs() <= 2, "o2 {o2}");
+    // Nothing is left behind beyond rounding dust.
+    assert!(h.pool.window(&w).cash <= 2);
+}
+
+#[test]
+fn late_lp_does_not_dilute_earlier_fees() {
+    let h = setup();
+    let lp1 = h.lp(1_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(200 * ONE), &holder);
+    h.at(T0 + 200);
+    let lp2 = h.lp(1_000 * ONE); // joins after fees have accrued
+    let owed = h.pool.owed(&id);
+    h.pool.repay(&holder, &id, &owed);
+    let w = h.pool.advance(&id).window;
+    h.at(w);
+    let o1 = h.pool.lp_withdraw(&lp1, &w, &h.pool.lp_units(&w, &lp1));
+    let o2 = h.pool.lp_withdraw(&lp2, &w, &h.pool.lp_units(&w, &lp2));
+    assert!(o1 > o2, "early LP earns more: {o1} vs {o2}");
+    assert!(o2 >= 1_000 * ONE - 2);
+}
+
+#[test]
+fn deposit_must_target_a_real_cutoff() {
+    let h = setup();
+    let lp = Address::generate(&h.env);
+    h.usdc_admin.mint(&lp, &(100 * ONE));
+    let w = h.current_window();
+    assert_eq!(
+        h.pool.try_lp_deposit(&lp, &(w + 1), &(100 * ONE)),
+        Err(Ok(Error::NotACutoff))
+    );
+}
+
+#[test]
+fn deposit_closes_at_maturity() {
+    let h = setup();
+    let w = h.current_window();
+    h.at(w - GRACE);
+    let lp = Address::generate(&h.env);
+    h.usdc_admin.mint(&lp, &(100 * ONE));
+    assert_eq!(
+        h.pool.try_lp_deposit(&lp, &w, &(100 * ONE)),
+        Err(Ok(Error::WindowClosedForDeposits))
+    );
+}
+
+#[test]
+fn deposit_can_commit_to_a_future_window() {
+    let h = setup();
+    let next = h.current_window() + PERIOD;
+    let lp = Address::generate(&h.env);
+    h.usdc_admin.mint(&lp, &(100 * ONE));
+    h.pool.lp_deposit(&lp, &next, &(100 * ONE));
+    assert_eq!(h.pool.capacity(&next), 100 * ONE);
+}
+
+#[test]
+fn deposit_below_minimum_rejected() {
+    let h = setup();
+    let lp = Address::generate(&h.env);
+    h.usdc_admin.mint(&lp, &ONE);
+    assert_eq!(
+        h.pool.try_lp_deposit(&lp, &h.current_window(), &(ONE - 1)),
+        Err(Ok(Error::BelowMinimumDeposit))
+    );
+}
+
+#[test]
+fn open_lp_mode_accepts_any_usdc_depositor() {
+    let h = setup();
+    let lp = h.lp(10 * ONE);
+    assert!(h.pool.lp_units(&h.current_window(), &lp) > 0);
+}
+
+#[test]
+fn allowlisted_lp_mode_rejects_unauthorized() {
+    let h = setup_with(LpMode::Allowlisted);
+    let lp = Address::generate(&h.env);
+    h.usdc_admin.mint(&lp, &(10 * ONE));
+    let w = h.current_window();
+    assert_eq!(
+        h.pool.try_lp_deposit(&lp, &w, &(10 * ONE)),
+        Err(Ok(Error::LpNotAllowed))
+    );
+    h.agent.set_authorized(&lp, &true);
+    h.pool.lp_deposit(&lp, &w, &(10 * ONE));
+}
+
+#[test]
+fn first_lp_inflation_attack_fails() {
+    // Attacker deposits the minimum, then donates USDC straight to the pool.
+    // Donations are not window cash, so the victim's units are unaffected.
+    let h = setup();
+    let w = h.current_window();
+    let attacker = h.lp(ONE);
+    h.usdc_admin.mint(&attacker, &(1_000_000 * ONE));
+    h.usdc
+        .transfer(&attacker, &h.pool.address, &(1_000_000 * ONE));
+    let victim = h.lp(1_000 * ONE);
+    h.at(w);
+    let out = h
+        .pool
+        .lp_withdraw(&victim, &w, &h.pool.lp_units(&w, &victim));
+    assert!(out >= 1_000 * ONE - 1);
+}
+
+// ---------------- Pause and admin ----------------
+
+#[test]
+fn pause_blocks_new_risk_but_not_repayment() {
+    let h = setup();
+    h.lp(1_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(100 * ONE), &holder);
+    h.pool.pause();
+    assert!(h.pool.is_paused());
+    assert_eq!(
+        h.pool.try_bridge(&holder, &(10 * ONE), &ONE, &holder),
+        Err(Ok(Error::Paused))
+    );
+    let lp = Address::generate(&h.env);
+    h.usdc_admin.mint(&lp, &(10 * ONE));
+    assert_eq!(
+        h.pool.try_lp_deposit(&lp, &h.current_window(), &(10 * ONE)),
+        Err(Ok(Error::Paused))
+    );
+    let owed = h.pool.owed(&id);
+    h.pool.repay(&holder, &id, &owed);
+    h.pool.unpause();
+    assert!(!h.pool.is_paused());
+}
+
+#[test]
+fn only_admin_can_pause() {
+    let h = setup();
+    h.env.set_auths(&[]);
+    assert!(h.pool.try_pause().is_err());
+    let _ = &h.admin;
+}
+
+#[test]
+fn bad_config_rejected() {
+    let env = Env::default();
+    let mut cfg = base_config(&env);
+    cfg.haircut_bps = 10_000;
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        env.register(Afterhours, (cfg,));
+    }));
+    assert!(r.is_err());
+}

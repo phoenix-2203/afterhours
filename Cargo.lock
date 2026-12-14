@@ -3,6 +3,17 @@
 version = 4
 
 [[package]]
+name = "afterhours"
+version = "0.1.0"
+dependencies = [
+ "afterhours-interfaces",
+ "ed25519-dalek",
+ "mock_transfer_agent",
+ "nav_attestor",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "afterhours-interfaces"
 version = "0.1.0"
 dependencies = [
