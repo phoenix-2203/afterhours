@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Afterhours — live testnet pool, Monday Report, issuer view</title>
+<meta name="description" content="Live state of the Afterhours pool on Stellar testnet, read straight from the contract.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script>
+  (function () {
+    var t; try { t = localStorage.getItem("ah-theme"); } catch (e) {}
+    if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../assets/mark.svg" alt="" width="30" height="30" data-mark>Afterhours</a>
+    <nav class="links" aria-label="Pages"><a href="../">Overview</a><a href="./" aria-current="page">Live pool</a><a href="https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md">Claims</a></nav>
+    <div class="right">
+      <span class="pill"><span class="dot" id="live-dot"></span><span id="live-txt">connecting to testnet…</span></span>
+      <button class="icon-btn" id="theme" aria-label="Switch light or dark mode">◐</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div style="padding-top:44px">
+    <p class="kicker">Testnet · read straight from the contract, no wallet needed</p>
+    <h2>The pool, <em>right now.</em></h2>
+    <p class="muted" style="max-width:760px">Every number here comes from simulating the contract's own views (<span class="mono">solvency()</span>, <span class="mono">capacity()</span>, <span class="mono">config()</span>) against Soroban testnet RPC in your browser. Contract: <a id="pool-link" class="mono" href="#">…</a> · built from release <a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.0" class="mono">v0.1.0</a>.</p>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Views">
+    <button role="tab" aria-selected="true" aria-controls="t-pool" id="b-pool">Live pool</button>
+    <button role="tab" aria-selected="false" aria-controls="t-report" id="b-report">Monday Report</button>
+    <button role="tab" aria-selected="false" aria-controls="t-issuer" id="b-issuer">Issuer view</button>
+    <button role="tab" aria-selected="false" aria-controls="t-agents" id="b-agents">For agents</button>
+  </div>
+
+  <div class="panel" role="tabpanel" id="t-pool" aria-labelledby="b-pool">
+    <div class="kpis">
+      <div><span>USDC held by the pool</span><b class="usd" id="k-held">—</b></div>
+      <div><span>Owed to lenders and reserve</span><b id="k-owed">—</b></div>
+      <div><span>Fund shares held / booked</span><b class="fund" id="k-shares">—</b></div>
+      <div><span>Signed NAV</span><b id="k-nav">—</b></div>
+    </div>
+    <h3 style="margin:34px 0 4px">Live windows</h3>
+    <p class="muted" style="margin:0 0 6px">Each window ends at a fund cutoff. Coverage is the pledged shares at the signed NAV, divided by what is lent plus fees.</p>
+    <div class="scroll"><table class="tbl" id="win-table" style="margin-top:10px">
+      <thead><tr><th>Window ends</th><th>Cash</th><th>Reserved for lines</th><th>Lent</th><th>Fees accrued</th><th>Redeeming</th><th>Collateral</th><th>Coverage</th></tr></thead>
+      <tbody><tr><td colspan="8" class="muted">Loading…</td></tr></tbody>
+    </table></div>
+    <div class="kpis" style="margin-top:34px">
+      <div><span>First-loss reserve</span><b id="k-reserve">—</b></div>
+      <div><span>Rate · haircut</span><b id="k-rate">—</b></div>
+      <div><span>Per-borrower cap</span><b id="k-cap">—</b></div>
+      <div><span>New lending</span><b id="k-paused">—</b></div>
+    </div>
+  </div>
+
+  <div class="panel" role="tabpanel" id="t-report" aria-labelledby="b-report" hidden>
+    <div class="report" id="report"><p class="muted">Building the report from the contract…</p></div>
+    <div class="btns"><button class="btn" type="button" onclick="window.print()">Print or save as PDF</button></div>
+  </div>
+
+  <div class="panel" role="tabpanel" id="t-issuer" aria-labelledby="b-issuer" hidden>
+    <p class="muted" style="max-width:780px;margin-top:0">What a fund issuer checks about a pool holding its shares. Read-only: on testnet the issuer's powers belong to the mock transfer agent, and the commands to use them are below.</p>
+    <div class="kpis">
+      <div><span>Pool wallet approved by issuer</span><b id="i-approved">—</b></div>
+      <div><span>Shares held vs booked</span><b id="i-books">—</b></div>
+      <div><span>Clawback or freeze detected</span><b id="i-detect">—</b></div>
+      <div><span>Approved TMMF holders</span><b id="i-holders">—</b></div>
+    </div>
+    <h3 style="margin:34px 0 8px">Issuer controls on the fund token</h3>
+    <div class="scroll"><table class="tbl" style="margin-top:6px">
+      <thead><tr><th>Control</th><th>What the pool does about it</th><th>Command (testnet, transfer agent operator key)</th></tr></thead>
+      <tbody>
+        <tr><td>Approve a wallet (KYC)</td><td>Only approved holders can borrow; the pool itself must be approved to hold shares.</td><td class="mono" style="font-size:13px">stellar contract invoke --id $AGENT --source ah3-operator -- set_authorized --addr G… --authorize true</td></tr>
+        <tr><td>Freeze a wallet or the pool</td><td>A frozen pool pauses new lending on the next <span class="mono">sync()</span>; a frozen holder's returned shares are held for them to claim.</td><td class="mono" style="font-size:13px">… set_authorized --addr C… --authorize false</td></tr>
+        <tr><td>Claw back shares</td><td><span class="mono">sync()</span> reports the missing shares, pauses new lending, and shares the loss pro rata.</td><td class="mono" style="font-size:13px">… clawback --from C… --amount 100000000</td></tr>
+        <tr><td>Pay a dividend as new shares</td><td>Goes to whoever pledged the shares, through the pooled index.</td><td class="mono" style="font-size:13px">… pay_dividend --holders '["C…"]' --rate_ppb 100000</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="panel" role="tabpanel" id="t-agents" aria-labelledby="b-agents" hidden>
+    <div class="calc" style="margin-top:0">
+      <div>
+        <h3>Stellar CLI plugin</h3>
+        <p class="muted">The CLI finds any <span class="mono">stellar-*</span> program on your PATH.</p>
+        <pre class="cmd" style="background:var(--paper-2)">export PATH="$PWD/agent:$PATH"
+stellar afterhours status
+stellar afterhours quote 250 --hours 48
+stellar afterhours line 4
+stellar afterhours draw 4 250 --to G…
+stellar afterhours repay 7 251</pre>
+      </div>
+      <div>
+        <h3>MCP server</h3>
+        <p class="muted">Six tools for any MCP client. Signing happens in the Stellar CLI keystore under an alias; the agent never sees a secret key, and the contract refuses any payee the holder didn't approve.</p>
+        <pre class="cmd" style="background:var(--paper-2)">{
+  "command": "python3",
+  "args": ["agent/mcp_server.py"],
+  "env": { "NETWORK": "testnet",
+           "AFTERHOURS_DRAWER": "ah3-drawer" }
+}</pre>
+      </div>
+    </div>
+    <div class="note">Recorded on testnet: an MCP client drew 250 TUSDC from a standby line, was refused when it tried an address the holder never approved (<span class="mono">PayeeNotAllowed #26</span>), and repaid with the excess refunded. See <a href="https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md#agent-access-mcp-server-and-stellar-cli-plugin">CLAIMS.md</a>.</div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap"><p style="margin:0">Testnet prototype, unaudited. Mock assets: TMMF (fund share) and TUSDC. Data: Soroban RPC testnet, Stellar Horizon. <a href="../" style="display:inline">Back to overview</a>.</p></div>
+</footer>
+
+<script src="../assets/vendor/stellar-sdk.min.js" defer></script>
+<script src="../assets/common.js" defer></script>
+<script src="../assets/app.js" defer></script>
+</body>
+</html>
