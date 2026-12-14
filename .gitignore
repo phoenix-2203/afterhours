@@ -7,3 +7,4 @@ node_modules/
 .stellar/
 deployments/*.local.json
 .DS_Store
+test_snapshots/
