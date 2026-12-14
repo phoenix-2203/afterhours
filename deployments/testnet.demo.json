@@ -1,0 +1,105 @@
+{
+  "steps": [
+    {
+      "step": "mint TUSDC",
+      "tx": "8ca98d9cf9e2a42a21cb5642c6d913fea9fa597dbbc451193928379fbfea0acf",
+      "result": "",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8ca98d9cf9e2a42a21cb5642c6d913fea9fa597dbbc451193928379fbfea0acf"
+    },
+    {
+      "step": "mint TUSDC",
+      "tx": "15fbeeeb5da4a8b37c280d86e6435275c73ede014f2091306c369b7ff4a7f7d0",
+      "result": "",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/15fbeeeb5da4a8b37c280d86e6435275c73ede014f2091306c369b7ff4a7f7d0"
+    },
+    {
+      "step": "mint TUSDC float to transfer agent",
+      "tx": "b1f988dc5955f1b59320278ff5f4c319d22f2ebd095ef9e9c8cc5cd979a7d175",
+      "result": "",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b1f988dc5955f1b59320278ff5f4c319d22f2ebd095ef9e9c8cc5cd979a7d175"
+    },
+    {
+      "step": "holder buys 3,000 TMMF at NAV",
+      "tx": "d5c5f5b402c47a7664ba08d70aa00f1693c3eeeea47d3cde13f0ebce3c62aed4",
+      "result": "\"30000000000\"",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d5c5f5b402c47a7664ba08d70aa00f1693c3eeeea47d3cde13f0ebce3c62aed4"
+    },
+    {
+      "step": "lp_deposit",
+      "tx": "b6033026668fedcf16b87268800930852a6cd8622a76bc43f73a8f7cb9dea229",
+      "result": "\"100000000000000\"",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b6033026668fedcf16b87268800930852a6cd8622a76bc43f73a8f7cb9dea229"
+    },
+    {
+      "step": "bridge",
+      "tx": "41aa394e532cc8de1f52e33f7e14e4d6dc9a83fe19e557a64a2d5c1ed99d3fbf",
+      "result": "5",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/41aa394e532cc8de1f52e33f7e14e4d6dc9a83fe19e557a64a2d5c1ed99d3fbf"
+    },
+    {
+      "step": "open_line",
+      "tx": "967aa68cfc6842e9db67bb43ac12a474c76fbbdbd753e38815993fe9b64b9c6a",
+      "result": "3",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/967aa68cfc6842e9db67bb43ac12a474c76fbbdbd753e38815993fe9b64b9c6a"
+    },
+    {
+      "step": "draw (agent key)",
+      "tx": "48669c25c6ff0833db1c12f12626c75bf05d084b36e3397837cef107810ca811",
+      "result": "6",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/48669c25c6ff0833db1c12f12626c75bf05d084b36e3397837cef107810ca811"
+    },
+    {
+      "step": "draw to unapproved payee",
+      "rejected": "Error(Contract, #26)"
+    },
+    {
+      "step": "pay_dividend 0.1%",
+      "tx": "46b08042985978ebb37c9a36d97eebafb8bdea54f4a6e4a631dbb1f48b5b6469",
+      "result": "\"55045015\"",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/46b08042985978ebb37c9a36d97eebafb8bdea54f4a6e4a631dbb1f48b5b6469"
+    },
+    {
+      "step": "sync",
+      "tx": "b806459428b39858ad49c7463bbd391f9ecc5fe1e813da60209ee88706d04a47",
+      "result": "{\"clawback\":\"0\",\"dividend\":\"55045015\",\"frozen\":false,\"paused\":false}",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b806459428b39858ad49c7463bbd391f9ecc5fe1e813da60209ee88706d04a47"
+    },
+    {
+      "step": "repay A",
+      "tx": "a28928a5c43d89f03e2b4c2347d4a6c03493cffd93f30705a03de19cb91da759",
+      "result": "\"5000022832\"",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a28928a5c43d89f03e2b4c2347d4a6c03493cffd93f30705a03de19cb91da759"
+    },
+    {
+      "step": "close_line (release unused reservation)",
+      "tx": "e8f55047af9193d33becec81d770e1dfac30d2516cec788bc9d6d69f09b942ba",
+      "result": "\"0\"",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e8f55047af9193d33becec81d770e1dfac30d2516cec788bc9d6d69f09b942ba"
+    },
+    {
+      "step": "mature B: redeem only what is owed",
+      "tx": "8b7d97776226eec2ced4636def05b8e7bb86d10879265feb9e81c0198994fe24",
+      "result": "1",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8b7d97776226eec2ced4636def05b8e7bb86d10879265feb9e81c0198994fe24"
+    },
+    {
+      "step": "transfer agent settles redemption",
+      "tx": "eb7329788056fff867da68652f57cb76ba057adeaf3ca97470c7615a368f000f",
+      "result": "\"4020118860\"",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/eb7329788056fff867da68652f57cb76ba057adeaf3ca97470c7615a368f000f"
+    },
+    {
+      "step": "settle B",
+      "tx": "643af1923c5ea0e51ea8cfaf7940ee0adcd6779d839f4422487d4193afd07fb4",
+      "result": "\"4000018265\"",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/643af1923c5ea0e51ea8cfaf7940ee0adcd6779d839f4422487d4193afd07fb4"
+    },
+    {
+      "step": "lp_withdraw",
+      "tx": "1796a6eae4518f30eb852ee26d7ea5a532a53ffc0dba4a872529058a689cc4f6",
+      "result": "\"100000041304\"",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1796a6eae4518f30eb852ee26d7ea5a532a53ffc0dba4a872529058a689cc4f6"
+    }
+  ],
+  "window": 1797270600
+}
