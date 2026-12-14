@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Stellar CLI plugin: `stellar afterhours <command>`.
+
+Put this folder on PATH and the Stellar CLI finds it automatically:
+
+    export PATH="$PWD/agent:$PATH"
+    stellar afterhours status
+    stellar afterhours quote 250 --hours 48
+    stellar afterhours line 3
+    stellar afterhours draw 3 250 --to G...   # signs with the drawer key alias
+    stellar afterhours owed 5
+    stellar afterhours repay 5 251            # excess is refunded on-chain
+"""
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from afterhours_agent import Afterhours, AfterhoursError  # noqa: E402
+
+
+def main():
+    p = argparse.ArgumentParser(prog="stellar afterhours",
+                                description="24/7 USDC against permissioned fund shares")
+    p.add_argument("--network", default=os.environ.get("NETWORK", "testnet"))
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("status", help="window, capacity, reserve, NAV")
+    s.add_argument("--window", type=int)
+    q = sub.add_parser("quote", help="fee for borrowing an amount for some hours")
+    q.add_argument("amount")
+    q.add_argument("--hours", type=float, default=48)
+    l = sub.add_parser("line", help="a standby line's limit, payees and expiry")
+    l.add_argument("id", type=int)
+    d = sub.add_parser("draw", help="draw from a standby line (drawer key)")
+    d.add_argument("id", type=int)
+    d.add_argument("amount")
+    d.add_argument("--to", required=True, help="an allowed payee address")
+    d.add_argument("--drawer", help="CLI key alias (default: $AFTERHOURS_DRAWER or <prefix>-drawer)")
+    o = sub.add_parser("owed", help="what closes an advance right now")
+    o.add_argument("id", type=int)
+    r = sub.add_parser("repay", help="repay an advance (excess is refunded)")
+    r.add_argument("id", type=int)
+    r.add_argument("amount")
+    r.add_argument("--payer", help="CLI key alias (default: $AFTERHOURS_PAYER or <prefix>-holder)")
+    a = p.parse_args()
+
+    try:
+        ah = Afterhours(network=a.network)
+        if a.cmd == "status":
+            out = ah.status(a.window)
+        elif a.cmd == "quote":
+            out = ah.quote(a.amount, a.hours)
+        elif a.cmd == "line":
+            out = ah.line(a.id)
+        elif a.cmd == "draw":
+            out = ah.draw(a.id, a.amount, a.to, a.drawer)
+        elif a.cmd == "owed":
+            out = ah.owed(a.id)
+        else:
+            out = ah.repay(a.id, a.amount, a.payer)
+    except (AfterhoursError, ValueError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        sys.exit(1)
+    print(json.dumps(out, indent=2))
+
+
+if __name__ == "__main__":
+    main()
