@@ -1,0 +1,22 @@
+{
+  "as_of": "2026-12-14T18:51:35+00:00",
+  "source": "https://horizon.stellar.org",
+  "asset": "BENJI:GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5",
+  "authorized_holders": 1411,
+  "authorized_supply": "1150125045.5949293",
+  "held_in_contracts": "0.0000000",
+  "contracts_holding": 0,
+  "flags": {
+    "auth_required": true,
+    "auth_revocable": true,
+    "auth_immutable": false,
+    "auth_clawback_enabled": true
+  },
+  "weekend": {
+    "from": "2026-12-12T00:00:00+00:00",
+    "to": "2026-12-14T00:00:00+00:00",
+    "issuer_payments": 2030,
+    "benji_paid": 256136.1806849,
+    "holders_paid": 1015
+  }
+}

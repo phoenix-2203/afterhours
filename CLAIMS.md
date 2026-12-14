@@ -37,4 +37,18 @@ Every claim below has a unit test and, where it happens on-chain, a testnet tran
 | 18 | Signed amounts never drift with the clock (found and fixed on testnet) | `repay_signs_exact_amount_and_refunds_excess` · `line_fee_quote_is_a_safe_max_after_time_passes` | unit test |
 | 19 | Shares are conserved: the pool's books always equal its real balance | `share_conservation_through_full_cycle` | unit test |
 
+## Mainnet evidence for the problem
+
+Read-only, from Stellar's public Horizon API (`./scripts/mainnet_proof.py`, saved to `deployments/mainnet-proof.json`, as of 2026-12-14):
+
+| Fact about the real BENJI asset (`BENJI:GBH…ZIW5`) | Value |
+| --- | --- |
+| Wallets the issuer has approved to hold it | 1,411 |
+| BENJI held by approved wallets | 1,150,125,046 |
+| Issuer controls switched on | auth required, revocable, clawback |
+| BENJI held in any smart contract | 0 |
+| Issuer payments of BENJI over the weekend of 2026-12-12–2026-12-14 (UTC) | 2,030 payments, 256,136 BENJI, to 1,015 holders |
+
+Cash redemptions wait for a business day, so none of that weekend BENJI could become cash before Monday. Reading the weekend payments as dividends paid in new shares is an inference: BENJI pays its daily dividend that way, and subscriptions and redemptions don't settle on weekends.
+
 Demo timing: testnet windows are 10 minutes (production: daily cutoffs, weekend windows of about 72 hours), so fees in the demo are tiny.
