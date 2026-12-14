@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/*"]
+members = ["contracts/*", "crates/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,6 +10,10 @@ publish = false
 
 [workspace.dependencies]
 soroban-sdk = "30.0.0"
+afterhours-interfaces = { path = "crates/interfaces" }
+nav_attestor = { path = "contracts/nav_attestor" }
+mock_transfer_agent = { path = "contracts/mock_transfer_agent" }
+ed25519-dalek = "2"
 
 [profile.release]
 opt-level = "z"
