@@ -1,0 +1,54 @@
+{
+  "network": "testnet",
+  "release": "v0.1.0",
+  "calendar": {
+    "period": 600,
+    "grace": 120,
+    "payee_delay": 180
+  },
+  "assets": {
+    "fund": "TMMF:GBSIRCFSCRRWW24TFHGXKIH5IRBM75XYW4NBCNBWZYYPPMHZ5RSFWCGM",
+    "usdc": "TUSDC:GCSCYEF6MKWXIBHES6C5ODMW7AWXVLIQZPXNGZGNVHKS2FIELJ5DMS7R"
+  },
+  "contracts": {
+    "fund_sac": "CACFXPYTHU4G6QVRRNHKTNW24HZ33EKDPAQSWTZRI7GMR2ZBF6BIWUDH",
+    "usdc_sac": "CDUDVWKGBSWGXCOC34WBJHJMIVBNCSCVG6UY4EDVAVSXD7ORKT5VGGZD",
+    "nav_attestor": "CBJIVDI5BBOG3QWT6A4JBOLGLMIC4JR5KATO3XWZOWYIHZFK3QSZACJB",
+    "mock_transfer_agent": "CACUNURJPTJORBFBWY36KO4RCTIGSQIKCFJE2JZFPSZSQ5M7CSA6PF6V",
+    "afterhours": "CCXR2NZRPLXGM6YLEZ4MMNZJQAEE3ZMI2LEHTBSFE3DPLYOGPC72FJWD"
+  },
+  "accounts": {
+    "issuer": {
+      "alias": "ah3-issuer",
+      "address": "GBSIRCFSCRRWW24TFHGXKIH5IRBM75XYW4NBCNBWZYYPPMHZ5RSFWCGM"
+    },
+    "usdc-issuer": {
+      "alias": "ah3-usdc-issuer",
+      "address": "GCSCYEF6MKWXIBHES6C5ODMW7AWXVLIQZPXNGZGNVHKS2FIELJ5DMS7R"
+    },
+    "operator": {
+      "alias": "ah3-operator",
+      "address": "GBQD5VODUZLV7JUQK4VR6QQ7O5WAUVJUKBOKXWB6EV3HVEDJTPFJKLT4"
+    },
+    "admin": {
+      "alias": "ah3-admin",
+      "address": "GAKRIDTOYCMXBJPEELHC33HAEJEKOR5GNEQDBAVCEHG7DU4H33WZFJCM"
+    },
+    "lp": {
+      "alias": "ah3-lp",
+      "address": "GCBMBIFM36TNRQWRSWBSN7CWETD3M55S44ZJK5IQVXZTD4AA6E3XJ3HQ"
+    },
+    "holder": {
+      "alias": "ah3-holder",
+      "address": "GD6IFOVZIQDJAFWW553BETMXWM2N5N4W2XF5DAPWT3YLDBIPQWTMIOV7"
+    },
+    "drawer": {
+      "alias": "ah3-drawer",
+      "address": "GCO2B3VQWXP4FV4E5PYFQRW2N2NGHGPPJJMGI7KWQWT7QAYTV573YSRN"
+    },
+    "payee": {
+      "alias": "ah3-payee",
+      "address": "GCQ6AFJWU7MJJD7MIISEX5NYY743JZTJVZBWF3UYS3XZD6WHFU27KUJJ"
+    }
+  }
+}

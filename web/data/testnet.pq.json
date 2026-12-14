@@ -1,0 +1,74 @@
+{
+  "steps": [
+    {
+      "step": "mint TUSDC to holder",
+      "tx": "dc4b0a72b6b7c0282e0d8e69f73f76aef1626bbc2ffb5e3233c560eacbe1026c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dc4b0a72b6b7c0282e0d8e69f73f76aef1626bbc2ffb5e3233c560eacbe1026c",
+      "result": null
+    },
+    {
+      "step": "mint TUSDC to lender",
+      "tx": "96d9ea68ee678eb580c58323e08633f1af14e561aba5fc1a083145192dbdff86",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/96d9ea68ee678eb580c58323e08633f1af14e561aba5fc1a083145192dbdff86",
+      "result": null
+    },
+    {
+      "step": "holder buys 2,000 TMMF",
+      "tx": "64a6f3a2fd599af88039f99df0f7b72649b4f2510ce87e2bcff654ad994f1fd2",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/64a6f3a2fd599af88039f99df0f7b72649b4f2510ce87e2bcff654ad994f1fd2",
+      "result": "20000000000"
+    },
+    {
+      "step": "lender commits 5,000",
+      "tx": "abafe010a3fa4e1bbc9bee9e783c6fa9c8a73c349087cee38505a639d1aa3640",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/abafe010a3fa4e1bbc9bee9e783c6fa9c8a73c349087cee38505a639d1aa3640",
+      "result": "49999988262002"
+    },
+    {
+      "step": "open standby line",
+      "tx": "e2513be2de5a32f000eb95f98549f87805841006fecc6a225dfabf10c881dbdd",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e2513be2de5a32f000eb95f98549f87805841006fecc6a225dfabf10c881dbdd",
+      "result": 3
+    },
+    {
+      "step": "holder attaches ML-DSA-65 guardian",
+      "tx": "efbaea3b57c72ec162e14354f2199b0f105144267accfa153bb334f813088b03",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/efbaea3b57c72ec162e14354f2199b0f105144267accfa153bb334f813088b03",
+      "result": null
+    },
+    {
+      "step": "holder's classical key tries to add a payee",
+      "rejected": "rejected by contract: GuardianRequired (#32)"
+    },
+    {
+      "step": "tampered guardian signature",
+      "rejected": "rejected by the host: signature check failed (Crypto, InvalidInput)"
+    },
+    {
+      "step": "guardian-signed payee added (submitted by another account)",
+      "tx": "47a9a11727094e504ee2d9188d9134977f173719123dead219129cab8ea334a3",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/47a9a11727094e504ee2d9188d9134977f173719123dead219129cab8ea334a3",
+      "result": 1
+    },
+    {
+      "step": "agent draws to the new payee at once",
+      "tx": "8f1e0a18c768de9d8f0925a6399c25e14f666abdb35fdad8e14c9a020d988aba",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8f1e0a18c768de9d8f0925a6399c25e14f666abdb35fdad8e14c9a020d988aba",
+      "result": 4
+    },
+    {
+      "step": "holder repays",
+      "tx": "265d968364cbfb9c6f20a359bd381a40a3ead179aaa9e445f5cce1a67d0fa32e",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/265d968364cbfb9c6f20a359bd381a40a3ead179aaa9e445f5cce1a67d0fa32e",
+      "result": "1000004567"
+    },
+    {
+      "step": "holder closes the line",
+      "tx": "728c8cbfeaf31255b9c23ec270cbf8c792eec3adaef293c8e1ea5fda282f0fa3",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/728c8cbfeaf31255b9c23ec270cbf8c792eec3adaef293c8e1ea5fda282f0fa3",
+      "result": "0"
+    }
+  ],
+  "guardian_public_key_bytes": 1952,
+  "signature_bytes": 3309
+}
