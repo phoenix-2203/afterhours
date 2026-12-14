@@ -1,0 +1,9 @@
+target/
+node_modules/
+.env
+.env.*
+!.env.example
+*.secret
+.stellar/
+deployments/*.local.json
+.DS_Store
