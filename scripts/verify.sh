@@ -6,16 +6,27 @@ cd "$(dirname "$0")/.."
 NETWORK="${NETWORK:-testnet}"
 RPC="${RPC:-https://soroban-testnet.stellar.org}"
 DEMO="deployments/$NETWORK.demo.json"
+AGENT="deployments/$NETWORK.agent.json"
 
 echo "== Unit tests"
 cargo test --workspace --quiet 2>&1 | grep -E "^test result" | awk '{p+=$4; f+=$6} END {printf "   %d passed, %d failed\n", p, f; if (f>0) exit 1}'
 
 echo "== On-chain transactions ($NETWORK, via $RPC)"
-python3 - "$DEMO" "$RPC" <<'PY'
+python3 - "$DEMO" "$RPC" "$AGENT" <<'PY'
 import json, sys, urllib.request
 
-demo, rpc = sys.argv[1], sys.argv[2]
+import os
+demo, rpc, agent = sys.argv[1], sys.argv[2], sys.argv[3]
 steps = json.load(open(demo))["steps"]
+if os.path.exists(agent):
+    a = json.load(open(agent))
+    steps += [{"step": "agent setup: " + x["step"], "tx": x["tx"]} for x in a["setup"] if x.get("tx")]
+    for x in a["agent"]:
+        r = x["result"]
+        if r.get("tx"):
+            steps.append({"step": "agent (MCP): " + x["tool"], "tx": r["tx"]})
+        elif "error" in r and x["tool"] == "afterhours_draw":
+            steps.append({"step": "agent (MCP): draw to unapproved payee", "rejected": r["error"]})
 bad = 0
 for s in steps:
     if "rejected" in s:
