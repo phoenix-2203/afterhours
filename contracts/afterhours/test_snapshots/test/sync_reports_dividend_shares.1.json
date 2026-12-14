@@ -1149,6 +1149,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "reserved"
+                    },
+                    "val": {
+                      "i128": "0"
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "units"
                     },
                     "val": {
@@ -1222,6 +1230,14 @@
                             },
                             "val": {
                               "i128": "2500"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "commitment_bps"
+                            },
+                            "val": {
+                              "i128": "25"
                             }
                           },
                           {
@@ -1310,10 +1326,26 @@
                           },
                           {
                             "key": {
+                              "symbol": "payee_delay_secs"
+                            },
+                            "val": {
+                              "u64": "86400"
+                            }
+                          },
+                          {
+                            "key": {
                               "symbol": "rate_bps"
                             },
                             "val": {
                               "i128": "400"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "reserve_bps"
+                            },
+                            "val": {
+                              "i128": "2000"
                             }
                           },
                           {
@@ -1343,6 +1375,18 @@
                       "key": {
                         "vec": [
                           {
+                            "symbol": "NextLine"
+                          }
+                        ]
+                      },
+                      "val": {
+                        "u64": "1"
+                      }
+                    },
+                    {
+                      "key": {
+                        "vec": [
+                          {
                             "symbol": "Paused"
                           }
                         ]
@@ -1361,6 +1405,18 @@
                       },
                       "val": {
                         "i128": "10000000000000"
+                      }
+                    },
+                    {
+                      "key": {
+                        "vec": [
+                          {
+                            "symbol": "Reserve"
+                          }
+                        ]
+                      },
+                      "val": {
+                        "i128": "0"
                       }
                     },
                     {

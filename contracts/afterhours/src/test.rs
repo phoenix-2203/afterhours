@@ -50,10 +50,17 @@ fn base_config(env: &Env) -> Config {
         borrower_cap_bps: 2_500,
         min_deposit: ONE,
         lp_mode: LpMode::Open,
+        commitment_bps: 25,
+        reserve_bps: 2_000,
+        payee_delay_secs: 86_400,
     }
 }
 
 fn setup_with(mode: LpMode) -> H {
+    setup_custom(mode, 86_400)
+}
+
+fn setup_custom(mode: LpMode, payee_delay: u64) -> H {
     let env = Env::default();
     env.mock_all_auths();
     env.cost_estimate().budget().reset_unlimited();
@@ -99,6 +106,7 @@ fn setup_with(mode: LpMode) -> H {
     cfg.nav = nav.clone();
     cfg.agent = agent.clone();
     cfg.lp_mode = mode;
+    cfg.payee_delay_secs = payee_delay;
     let admin = cfg.admin.clone();
     let pool = env.register(Afterhours, (cfg,));
 
@@ -952,4 +960,309 @@ fn share_conservation_through_full_cycle() {
     assert_eq!(h.pool.book_shares(), h.fund.balance(&h.pool.address));
     assert_eq!(h.pool.sync().dividend, 0);
     assert!(h.fund.balance(&h.pool.address) <= 4);
+}
+
+// ---------------- Standby lines ----------------
+
+fn open_line(h: &H, holder: &Address, shares: i128, limit: i128) -> (u64, Address, Address) {
+    let drawer = Address::generate(&h.env);
+    let payee = Address::generate(&h.env);
+    let id = h.pool.open_line(
+        holder,
+        &shares,
+        &limit,
+        &drawer,
+        &vec![&h.env, payee.clone()],
+    );
+    (id, drawer, payee)
+}
+
+#[test]
+fn open_line_reserves_capacity_and_charges_commitment_fee() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let w = h.current_window();
+    let usdc_before = h.usdc.balance(&holder);
+    let (id, _, _) = open_line(&h, &holder, 5_000 * ONE, 2_000 * ONE);
+    let line = h.pool.line(&id);
+    assert_eq!(line.window, w);
+    assert_eq!(h.pool.reserved(&w), 2_000 * ONE);
+    let fee = usdc_before - h.usdc.balance(&holder);
+    let expected =
+        math::mul_div_ceil(2_000 * ONE * 25, (w - T0) as i128, 10_000 * math::YEAR).unwrap();
+    assert_eq!(fee, expected);
+    assert!(fee > 0);
+    // 20% of it seeds the first-loss reserve, the rest goes to lenders.
+    assert_eq!(h.pool.reserve(), fee * 2_000 / 10_000);
+    assert_eq!(
+        h.pool.capacity(&w),
+        10_000 * ONE + fee - fee / 5 - 2_000 * ONE
+    );
+}
+
+#[test]
+fn line_capacity_is_guaranteed_against_other_borrowers() {
+    let h = setup();
+    h.lp(4_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let other = h.holder(5_000 * ONE);
+    let (id, drawer, payee) = open_line(&h, &holder, 5_000 * ONE, 1_000 * ONE);
+    // Others can borrow only the unreserved cash.
+    let cap = h.pool.capacity(&h.current_window());
+    h.pool
+        .bridge(&other, &(5_000 * ONE), &(cap.min(1_000 * ONE)), &other);
+    let _ = drawer;
+    // The line can still draw its full limit.
+    h.pool.draw(&id, &(1_000 * ONE), &payee);
+    assert_eq!(h.usdc.balance(&payee), 1_000 * ONE);
+}
+
+#[test]
+fn draw_only_to_allowed_payee() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, _, payee) = open_line(&h, &holder, 5_000 * ONE, 2_000 * ONE);
+    let thief = Address::generate(&h.env);
+    assert_eq!(
+        h.pool.try_draw(&id, &(100 * ONE), &thief),
+        Err(Ok(Error::PayeeNotAllowed))
+    );
+    h.pool.draw(&id, &(100 * ONE), &payee);
+}
+
+#[test]
+fn only_drawer_key_authorizes_draws() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, drawer, payee) = open_line(&h, &holder, 5_000 * ONE, 2_000 * ONE);
+    h.pool.draw(&id, &(100 * ONE), &payee);
+    let auths = h.env.auths();
+    assert_eq!(auths.len(), 1);
+    assert_eq!(auths[0].0, drawer);
+}
+
+#[test]
+fn draw_rejected_over_limit() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, _, payee) = open_line(&h, &holder, 5_000 * ONE, 2_000 * ONE);
+    h.pool.draw(&id, &(1_500 * ONE), &payee);
+    assert_eq!(
+        h.pool.try_draw(&id, &(501 * ONE), &payee),
+        Err(Ok(Error::OverLimit))
+    );
+    h.pool.draw(&id, &(500 * ONE), &payee);
+}
+
+#[test]
+fn stolen_drawer_key_cannot_add_payee() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, _, _) = open_line(&h, &holder, 5_000 * ONE, 2_000 * ONE);
+    let thief = Address::generate(&h.env);
+    h.pool.propose_payee(&id, &thief);
+    // The call needed the holder's signature, not the drawer's.
+    let auths = h.env.auths();
+    assert_eq!(auths[0].0, holder);
+    h.env.set_auths(&[]);
+    assert!(h.pool.try_propose_payee(&id, &thief).is_err());
+}
+
+#[test]
+fn new_payee_waits_out_the_delay() {
+    // Demo windows are 10 minutes, so this pool uses a 3-minute delay;
+    // production config uses 24 hours (weekend windows are ~72 hours).
+    let h = setup_custom(LpMode::Open, 180);
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, _, _) = open_line(&h, &holder, 5_000 * ONE, 1_000 * ONE);
+    let newcomer = Address::generate(&h.env);
+    let effective = h.pool.propose_payee(&id, &newcomer);
+    assert_eq!(effective, T0 + 180);
+    h.at(T0 + 179);
+    assert_eq!(
+        h.pool.try_draw(&id, &(10 * ONE), &newcomer),
+        Err(Ok(Error::PayeeNotAllowed))
+    );
+    h.at(T0 + 180);
+    h.pool.draw(&id, &(10 * ONE), &newcomer);
+    assert_eq!(h.usdc.balance(&newcomer), 10 * ONE);
+    assert!(h.pool.line(&id).payees.contains(&newcomer));
+}
+
+#[test]
+fn default_payee_delay_is_24h() {
+    let h = setup();
+    assert_eq!(h.pool.config().payee_delay_secs, 86_400);
+}
+
+#[test]
+fn holder_can_remove_payee_and_rotate_drawer_instantly() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, _, payee) = open_line(&h, &holder, 5_000 * ONE, 2_000 * ONE);
+    h.pool.remove_payee(&id, &payee);
+    assert_eq!(
+        h.pool.try_draw(&id, &(10 * ONE), &payee),
+        Err(Ok(Error::PayeeNotAllowed))
+    );
+    let new_drawer = Address::generate(&h.env);
+    h.pool.set_drawer(&id, &new_drawer);
+    assert_eq!(h.pool.line(&id).drawer, new_drawer);
+}
+
+#[test]
+fn repeated_draws_accumulate_on_one_advance() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, _, payee) = open_line(&h, &holder, 5_000 * ONE, 2_000 * ONE);
+    let a1 = h.pool.draw(&id, &(500 * ONE), &payee);
+    h.at(T0 + 60);
+    let a2 = h.pool.draw(&id, &(700 * ONE), &payee);
+    assert_eq!(a1, a2);
+    let adv = h.pool.advance(&a1);
+    assert_eq!(adv.principal, 1_200 * ONE);
+    assert_eq!(h.pool.reserved(&adv.window), 800 * ONE);
+    let owed = h.pool.owed(&a1);
+    h.usdc_admin.mint(&holder, &owed);
+    h.pool.repay(&holder, &a1, &owed);
+    assert!(h.fund.balance(&holder) >= 5_000 * ONE - 2);
+}
+
+#[test]
+fn draw_after_maturity_rejected() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, _, payee) = open_line(&h, &holder, 5_000 * ONE, 2_000 * ONE);
+    h.at(h.pool.line(&id).maturity);
+    assert_eq!(
+        h.pool.try_draw(&id, &(10 * ONE), &payee),
+        Err(Ok(Error::LineExpired))
+    );
+}
+
+#[test]
+fn undrawn_line_close_returns_shares_and_releases_capacity() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, _, _) = open_line(&h, &holder, 5_000 * ONE, 2_000 * ONE);
+    let w = h.pool.line(&id).window;
+    let back = h.pool.close_line(&id);
+    assert!(back >= 5_000 * ONE - 2);
+    assert_eq!(h.pool.reserved(&w), 0);
+    assert_eq!(
+        h.pool.try_draw(&id, &ONE, &Address::generate(&h.env)),
+        Err(Ok(Error::LineClosed))
+    );
+}
+
+#[test]
+fn anyone_can_close_an_expired_line() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, _, _) = open_line(&h, &holder, 5_000 * ONE, 2_000 * ONE);
+    h.at(h.pool.line(&id).maturity);
+    h.env.set_auths(&[]);
+    h.pool.close_line(&id);
+    assert!(h.fund.balance(&holder) >= 5_000 * ONE - 2);
+}
+
+#[test]
+fn unpaid_line_draw_matures_through_redemption() {
+    let h = setup();
+    let lp = h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, _, payee) = open_line(&h, &holder, 5_000 * ONE, 2_000 * ONE);
+    let adv = h.pool.draw(&id, &(1_000 * ONE), &payee);
+    let line = h.pool.line(&id);
+    h.at(line.maturity);
+    h.pool.close_line(&id); // release the unused 1,000
+    h.pool.mature(&adv);
+    h.at(line.window);
+    h.agent.settle(&h.pool.advance(&adv).ticket);
+    h.pool.settle(&adv);
+    let units = h.pool.lp_units(&line.window, &lp);
+    let out = h.pool.lp_withdraw(&lp, &line.window, &units);
+    assert!(out > 10_000 * ONE, "lenders earn fee and commitment: {out}");
+    // Holder kept everything except what was redeemed.
+    let a = h.pool.advance(&adv);
+    assert!((h.fund.balance(&holder) + a.redeemed_shares - 5_000 * ONE).abs() <= 2);
+}
+
+#[test]
+fn reserve_absorbs_shortfall_before_lenders() {
+    let h = setup();
+    h.lp(100_000 * ONE);
+    // A big line funds the reserve through its commitment fee.
+    let big = h.holder(30_000 * ONE);
+    open_line(&h, &big, 30_000 * ONE, 20_000 * ONE);
+    let reserve = h.pool.reserve();
+    assert!(reserve > 0);
+    let holder = h.holder(1_000 * ONE);
+    let id = h.pool.bridge(&holder, &(1_000 * ONE), &(10 * ONE), &holder);
+    let a = h.pool.advance(&id);
+    h.at(a.maturity);
+    h.pool.mature(&id);
+    h.at(a.window);
+    // NAV drops 1% after filing, beyond the 0.5% buffer.
+    h.publish_nav(ONE * 99 / 100);
+    let ticket = h.pool.advance(&id).ticket;
+    h.agent.settle(&ticket);
+    h.pool.settle(&id);
+    let a = h.pool.advance(&id);
+    let short = a.owed_at_settlement - h.agent.ticket(&ticket).paid;
+    assert!(short > 0);
+    let covered = short.min(reserve);
+    assert_eq!(h.pool.reserve(), reserve - covered);
+    assert_eq!(h.pool.window(&a.window).loss, short - covered);
+}
+
+#[test]
+fn line_over_haircut_rejected() {
+    let h = setup();
+    h.lp(100_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let drawer = Address::generate(&h.env);
+    assert_eq!(
+        h.pool.try_open_line(
+            &holder,
+            &(1_000 * ONE),
+            &(995 * ONE),
+            &drawer,
+            &vec![&h.env, drawer.clone()]
+        ),
+        Err(Ok(Error::HaircutBreached))
+    );
+}
+
+#[test]
+fn line_needs_a_payee_and_at_most_five() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let d = Address::generate(&h.env);
+    assert_eq!(
+        h.pool
+            .try_open_line(&holder, &(1_000 * ONE), &(100 * ONE), &d, &Vec::new(&h.env)),
+        Err(Ok(Error::TooManyPayees))
+    );
+    let mut six = Vec::new(&h.env);
+    for _ in 0..6 {
+        six.push_back(Address::generate(&h.env));
+    }
+    assert_eq!(
+        h.pool
+            .try_open_line(&holder, &(1_000 * ONE), &(100 * ONE), &d, &six),
+        Err(Ok(Error::TooManyPayees))
+    );
 }

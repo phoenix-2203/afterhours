@@ -24,7 +24,7 @@ use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contracterror, contractevent, contractimpl, contracttype, symbol_short,
     token::{StellarAssetClient, TokenClient},
-    vec, Address, Env, IntoVal,
+    vec, Address, Env, IntoVal, Vec,
 };
 
 const DAY: u64 = 86_400;
@@ -34,6 +34,7 @@ const TTL_EXTEND_TO: u32 = 120 * DAY_LEDGERS;
 /// Virtual units for LP and pledge share maths (blunts donation/inflation
 /// attacks on the first depositor).
 const VIRTUAL_UNITS: i128 = 1_000;
+const MAX_PAYEES: u32 = 5;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -62,6 +63,13 @@ pub enum Error {
     InsufficientUnits = 21,
     RedemptionPending = 22,
     NothingToClaim = 23,
+    NoSuchLine = 24,
+    LineClosed = 25,
+    PayeeNotAllowed = 26,
+    OverLimit = 27,
+    TooManyPayees = 28,
+    LineExpired = 29,
+    NotYourLine = 30,
 }
 
 #[contracttype]
@@ -94,6 +102,12 @@ pub struct Config {
     pub borrower_cap_bps: i128,
     pub min_deposit: i128,
     pub lp_mode: LpMode,
+    /// Commitment fee (APR, bps) on a standby line's limit, paid upfront.
+    pub commitment_bps: i128,
+    /// Share of commitment fees kept as a first-loss reserve (bps).
+    pub reserve_bps: i128,
+    /// Delay before a newly proposed payee can receive draws.
+    pub payee_delay_secs: u64,
 }
 
 /// A lending window ending at the fund cutoff `cutoff`.
@@ -119,6 +133,8 @@ pub struct Window {
     pub open: u32,
     /// Realised shortfalls.
     pub loss: i128,
+    /// Undrawn standby-line limits; this cash is reserved for those lines.
+    pub reserved: i128,
 }
 
 #[contracttype]
@@ -128,6 +144,35 @@ pub struct SyncReport {
     pub clawback: i128,
     pub frozen: bool,
     pub paused: bool,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PendingPayee {
+    pub payee: Address,
+    pub effective: u64,
+}
+
+/// A standby line: shares pledged and capacity reserved before the window,
+/// drawable in seconds by a separate drawer key to pre-approved payees.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Line {
+    pub holder: Address,
+    pub drawer: Address,
+    pub window: u64,
+    pub maturity: u64,
+    /// Pledge units held by the line until the first draw moves them into
+    /// the line's advance.
+    pub units: i128,
+    pub limit: i128,
+    pub drawn: i128,
+    /// Advance id once drawn (0 = none).
+    pub advance: u64,
+    pub payees: Vec<Address>,
+    /// At most one payee waiting out the delay.
+    pub pending: Vec<PendingPayee>,
+    pub open: bool,
 }
 
 #[contracttype]
@@ -175,6 +220,10 @@ enum Key {
     LpUnits(u64, Address),
     Borrowed(u64, Address),
     Unclaimed(Address),
+    NextLine,
+    Line(u64),
+    /// First-loss reserve (USDC) funded by commitment fees.
+    Reserve,
 }
 
 // ---- Events ----
@@ -253,6 +302,8 @@ pub struct Shortfall {
     pub window: u64,
     pub id: u64,
     pub amount: i128,
+    pub covered: i128,
+    pub loss: i128,
 }
 
 #[contractevent]
@@ -272,6 +323,63 @@ pub struct ClawbackDetected {
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PoolFrozen {}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LineOpened {
+    #[topic]
+    pub id: u64,
+    #[topic]
+    pub holder: Address,
+    pub window: u64,
+    pub shares: i128,
+    pub limit: i128,
+    pub commitment_fee: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LineDrawn {
+    #[topic]
+    pub id: u64,
+    pub advance: u64,
+    pub amount: i128,
+    pub payee: Address,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PayeeProposed {
+    #[topic]
+    pub id: u64,
+    pub payee: Address,
+    pub effective: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PayeeRemoved {
+    #[topic]
+    pub id: u64,
+    pub payee: Address,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DrawerChanged {
+    #[topic]
+    pub id: u64,
+    pub drawer: Address,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LineClosed {
+    #[topic]
+    pub id: u64,
+    pub released: i128,
+    pub shares_returned: i128,
+}
 
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -295,7 +403,11 @@ impl Afterhours {
             && cfg.min_deposit > 0
             && cfg.grace_secs > 0
             && cfg.nav_age_weekday > 0
-            && cfg.nav_age_weekend >= cfg.nav_age_weekday;
+            && cfg.nav_age_weekend >= cfg.nav_age_weekday
+            && cfg.commitment_bps >= 0
+            && cfg.commitment_bps <= BPS
+            && cfg.reserve_bps >= 0
+            && cfg.reserve_bps <= BPS;
         if !ok {
             return Err(Error::BadConfig);
         }
@@ -306,6 +418,8 @@ impl Afterhours {
         s.set(&Key::PledgeUnits, &0i128);
         s.set(&Key::UnclaimedTotal, &0i128);
         s.set(&Key::BookShares, &0i128);
+        s.set(&Key::NextLine, &1u64);
+        s.set(&Key::Reserve, &0i128);
         bump(&env);
         Ok(())
     }
@@ -432,7 +546,7 @@ impl Afterhours {
             TransferAgentClient::new(&env, &cfg.agent).next_settlement(&(now + cfg.grace_secs));
         let maturity = window - cfg.grace_secs;
         let mut w = load_window(&env, window);
-        if amount > w.cash {
+        if amount > free_cash(&w) {
             return Err(Error::OverCapacity);
         }
         let bkey = Key::Borrowed(window, holder.clone());
@@ -442,29 +556,8 @@ impl Afterhours {
             return Err(Error::OverBorrowerCap);
         }
 
-        // Collateral must cover principal plus the fee through settlement.
-        let fee_to_settle = fee(amount, cfg.rate_bps, window - now)?.max(fee(
-            amount,
-            cfg.rate_bps,
-            cfg.min_fee_secs,
-        )?);
-        let value = mul_div_floor(shares, nav, SCALE)?;
-        let lendable = mul_div_floor(value, BPS - cfg.haircut_bps, BPS)?;
-        if add(amount, fee_to_settle)? > lendable {
-            return Err(Error::HaircutBreached);
-        }
-
-        // Pledge into the pooled index at the current share-per-unit rate.
-        let fund = TokenClient::new(&env, &cfg.fund);
-        let pledged_balance = pledged_balance(&env, &fund)?;
-        let total_units: i128 = env.storage().instance().get(&Key::PledgeUnits).unwrap();
-        let units = mul_div_floor(shares, total_units + VIRTUAL_UNITS, pledged_balance + 1)?;
-        positive(units)?;
-        fund.transfer(&holder, &pool, &shares);
-        book_add(&env, shares)?;
-        env.storage()
-            .instance()
-            .set(&Key::PledgeUnits, &add(total_units, units)?);
+        check_collateral(&cfg, shares, nav, amount, window - now)?;
+        let units = pledge(&env, &cfg, &holder, shares)?;
 
         TokenClient::new(&env, &cfg.usdc).transfer(&pool, &payee, &amount);
 
@@ -661,12 +754,22 @@ impl Afterhours {
         w.pending = sub(w.pending, a.owed_at_settlement)?;
         w.cash = add(w.cash, credited)?;
         if credited < a.owed_at_settlement {
+            // The first-loss reserve absorbs what it can before lenders do.
             let short = a.owed_at_settlement - credited;
-            w.loss = add(w.loss, short)?;
+            let reserve: i128 = env.storage().instance().get(&Key::Reserve).unwrap_or(0);
+            let covered = short.min(reserve);
+            env.storage()
+                .instance()
+                .set(&Key::Reserve, &(reserve - covered));
+            w.cash = add(w.cash, covered)?;
+            let loss = short - covered;
+            w.loss = add(w.loss, loss)?;
             Shortfall {
                 window: a.window,
                 id,
                 amount: short,
+                covered,
+                loss,
             }
             .publish(&env);
         }
@@ -764,11 +867,309 @@ impl Afterhours {
         Ok(amount)
     }
 
+    // ---- Standby lines ----
+
+    /// Pledge shares and reserve `limit` USDC of the coming window for this
+    /// holder, paying the commitment fee upfront. `drawer` is a separate key
+    /// (e.g. an agent) that can draw only to `payees`.
+    pub fn open_line(
+        env: Env,
+        holder: Address,
+        shares: i128,
+        limit: i128,
+        drawer: Address,
+        payees: Vec<Address>,
+    ) -> Result<u64, Error> {
+        holder.require_auth();
+        let cfg = config(&env);
+        not_paused(&env)?;
+        positive(shares)?;
+        positive(limit)?;
+        if payees.is_empty() || payees.len() > MAX_PAYEES {
+            return Err(Error::TooManyPayees);
+        }
+        if !fund_authorized(&env, &cfg, &holder) {
+            return Err(Error::NotAuthorizedHolder);
+        }
+        let pool = env.current_contract_address();
+        if !fund_authorized(&env, &cfg, &pool) {
+            return Err(Error::PoolNotApproved);
+        }
+        let now = env.ledger().timestamp();
+        let nav = fresh_nav(&env, &cfg, now)?;
+        let window =
+            TransferAgentClient::new(&env, &cfg.agent).next_settlement(&(now + cfg.grace_secs));
+        let mut w = load_window(&env, window);
+        if limit > free_cash(&w) {
+            return Err(Error::OverCapacity);
+        }
+        let bkey = Key::Borrowed(window, holder.clone());
+        let borrowed: i128 = env.storage().persistent().get(&bkey).unwrap_or(0);
+        let cap = mul_div_floor(w.deposits, cfg.borrower_cap_bps, BPS)?;
+        if add(borrowed, limit)? > cap {
+            return Err(Error::OverBorrowerCap);
+        }
+        check_collateral(&cfg, shares, nav, limit, window - now)?;
+
+        // Commitment fee: paid now for the guarantee, whether drawn or not.
+        let commitment = mul_div_ceil(
+            limit
+                .checked_mul(cfg.commitment_bps)
+                .ok_or(Error::MathOverflow)?,
+            (window - now) as i128,
+            BPS * math::YEAR,
+        )?;
+        if commitment > 0 {
+            TokenClient::new(&env, &cfg.usdc).transfer(&holder, &pool, &commitment);
+            let to_reserve = mul_div_floor(commitment, cfg.reserve_bps, BPS)?;
+            let r: i128 = env.storage().instance().get(&Key::Reserve).unwrap_or(0);
+            env.storage()
+                .instance()
+                .set(&Key::Reserve, &add(r, to_reserve)?);
+            w.cash = add(w.cash, commitment - to_reserve)?;
+        }
+
+        let units = pledge(&env, &cfg, &holder, shares)?;
+        w.reserved = add(w.reserved, limit)?;
+        save_window(&env, &w);
+        env.storage()
+            .persistent()
+            .set(&bkey, &add(borrowed, limit)?);
+        bump_persistent(&env, &bkey);
+
+        let id: u64 = env.storage().instance().get(&Key::NextLine).unwrap();
+        env.storage().instance().set(&Key::NextLine, &(id + 1));
+        let line = Line {
+            holder: holder.clone(),
+            drawer,
+            window,
+            maturity: window - cfg.grace_secs,
+            units,
+            limit,
+            drawn: 0,
+            advance: 0,
+            payees,
+            pending: Vec::new(&env),
+            open: true,
+        };
+        save_line(&env, id, &line);
+        bump(&env);
+        LineOpened {
+            id,
+            holder,
+            window,
+            shares,
+            limit,
+            commitment_fee: commitment,
+        }
+        .publish(&env);
+        Ok(id)
+    }
+
+    /// Draw from a standby line. Only the drawer key; only to an allowed
+    /// payee; capacity was reserved when the line opened.
+    pub fn draw(env: Env, line_id: u64, amount: i128, payee: Address) -> Result<u64, Error> {
+        let cfg = config(&env);
+        let mut line = load_line(&env, line_id)?;
+        line.drawer.require_auth();
+        not_paused(&env)?;
+        positive(amount)?;
+        if !line.open {
+            return Err(Error::LineClosed);
+        }
+        let now = env.ledger().timestamp();
+        if now >= line.maturity {
+            return Err(Error::LineExpired);
+        }
+        promote_pending(&mut line, now);
+        if !line.payees.contains(&payee) {
+            return Err(Error::PayeeNotAllowed);
+        }
+        if add(line.drawn, amount)? > line.limit {
+            return Err(Error::OverLimit);
+        }
+        let nav = fresh_nav(&env, &cfg, now)?;
+        let mut w = existing_window(&env, line.window)?;
+        let fund = TokenClient::new(&env, &cfg.fund);
+
+        let id = if line.advance == 0 {
+            let shares = units_to_shares(&env, &fund, line.units)?;
+            check_collateral(&cfg, shares, nav, amount, line.window - now)?;
+            let id: u64 = env.storage().instance().get(&Key::NextAdvance).unwrap();
+            env.storage().instance().set(&Key::NextAdvance, &(id + 1));
+            let a = Advance {
+                holder: line.holder.clone(),
+                window: line.window,
+                units: line.units,
+                principal: amount,
+                fee_due: 0,
+                fee_paid: 0,
+                min_fee: fee(amount, cfg.rate_bps, cfg.min_fee_secs)?,
+                checkpoint: now,
+                opened: now,
+                maturity: line.maturity,
+                status: AdvanceStatus::Active,
+                ticket: 0,
+                owed_at_settlement: 0,
+                redeemed_shares: 0,
+            };
+            save_advance(&env, id, &a);
+            line.units = 0;
+            line.advance = id;
+            w.open += 1;
+            id
+        } else {
+            let id = line.advance;
+            let mut a = load_advance(&env, id)?;
+            if a.status != AdvanceStatus::Active {
+                return Err(Error::LineClosed);
+            }
+            checkpoint(&cfg, &mut a, &mut w, now)?;
+            let shares = units_to_shares(&env, &fund, a.units)?;
+            let total = add(add(a.principal, a.fee_due)?, amount)?;
+            check_collateral(&cfg, shares, nav, total, line.window - now)?;
+            a.principal = add(a.principal, amount)?;
+            a.min_fee = add(a.min_fee, fee(amount, cfg.rate_bps, cfg.min_fee_secs)?)?;
+            save_advance(&env, id, &a);
+            id
+        };
+
+        w.cash = sub(w.cash, amount)?;
+        w.reserved = sub(w.reserved, amount)?;
+        w.principal_out = add(w.principal_out, amount)?;
+        w.principal_time = add(w.principal_time, amount * now as i128)?;
+        save_window(&env, &w);
+        line.drawn = add(line.drawn, amount)?;
+        save_line(&env, line_id, &line);
+        TokenClient::new(&env, &cfg.usdc).transfer(
+            &env.current_contract_address(),
+            &payee,
+            &amount,
+        );
+        LineDrawn {
+            id: line_id,
+            advance: id,
+            amount,
+            payee,
+        }
+        .publish(&env);
+        Ok(id)
+    }
+
+    /// Holder proposes a new payee; it becomes usable after the delay. A
+    /// stolen drawer key cannot do this.
+    pub fn propose_payee(env: Env, line_id: u64, payee: Address) -> Result<u64, Error> {
+        let cfg = config(&env);
+        let mut line = load_line(&env, line_id)?;
+        line.holder.require_auth();
+        if !line.open {
+            return Err(Error::LineClosed);
+        }
+        let now = env.ledger().timestamp();
+        promote_pending(&mut line, now);
+        if line.payees.len() >= MAX_PAYEES {
+            return Err(Error::TooManyPayees);
+        }
+        let effective = now + cfg.payee_delay_secs;
+        line.pending = vec![
+            &env,
+            PendingPayee {
+                payee: payee.clone(),
+                effective,
+            },
+        ];
+        save_line(&env, line_id, &line);
+        PayeeProposed {
+            id: line_id,
+            payee,
+            effective,
+        }
+        .publish(&env);
+        Ok(effective)
+    }
+
+    /// Holder removes a payee (or cancels a pending one) immediately.
+    pub fn remove_payee(env: Env, line_id: u64, payee: Address) -> Result<(), Error> {
+        let mut line = load_line(&env, line_id)?;
+        line.holder.require_auth();
+        if let Some(i) = line.payees.first_index_of(&payee) {
+            line.payees.remove(i);
+        }
+        if matches!(line.pending.first(), Some(p) if p.payee == payee) {
+            line.pending = Vec::new(&env);
+        }
+        save_line(&env, line_id, &line);
+        PayeeRemoved { id: line_id, payee }.publish(&env);
+        Ok(())
+    }
+
+    /// Holder rotates the drawer key immediately (e.g. after a compromise).
+    pub fn set_drawer(env: Env, line_id: u64, drawer: Address) -> Result<(), Error> {
+        let mut line = load_line(&env, line_id)?;
+        line.holder.require_auth();
+        line.drawer = drawer.clone();
+        save_line(&env, line_id, &line);
+        DrawerChanged {
+            id: line_id,
+            drawer,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// Close a line: releases its unused reservation and, if never drawn,
+    /// returns the pledged shares. The holder may close any time; anyone may
+    /// close it once it has expired.
+    pub fn close_line(env: Env, line_id: u64) -> Result<i128, Error> {
+        let cfg = config(&env);
+        let mut line = load_line(&env, line_id)?;
+        if !line.open {
+            return Err(Error::LineClosed);
+        }
+        let now = env.ledger().timestamp();
+        if now < line.maturity {
+            line.holder.require_auth();
+        }
+        let mut w = existing_window(&env, line.window)?;
+        let released = line.limit - line.drawn;
+        w.reserved = sub(w.reserved, released)?;
+        save_window(&env, &w);
+        let mut returned = 0;
+        if line.advance == 0 && line.units > 0 {
+            returned = release_units(&env, &cfg, line.units, &line.holder)?;
+            line.units = 0;
+        }
+        line.open = false;
+        save_line(&env, line_id, &line);
+        LineClosed {
+            id: line_id,
+            released,
+            shares_returned: returned,
+        }
+        .publish(&env);
+        Ok(returned)
+    }
+
     // ---- Views ----
 
-    /// USDC available to lend in the window right now.
+    /// USDC available to new advances in the window right now (cash not
+    /// reserved for standby lines).
     pub fn capacity(env: Env, window: u64) -> i128 {
-        load_window(&env, window).cash
+        free_cash(&load_window(&env, window))
+    }
+
+    /// USDC guaranteed to standby lines in the window (their undrawn limits).
+    pub fn reserved(env: Env, window: u64) -> i128 {
+        load_window(&env, window).reserved
+    }
+
+    pub fn line(env: Env, id: u64) -> Result<Line, Error> {
+        load_line(&env, id)
+    }
+
+    /// First-loss reserve balance (USDC).
+    pub fn reserve(env: Env) -> i128 {
+        env.storage().instance().get(&Key::Reserve).unwrap_or(0)
     }
 
     /// Fee on `amount` borrowed now and repaid at `until` (minimum applies).
@@ -990,6 +1391,70 @@ fn units_to_shares(env: &Env, fund: &TokenClient, units: i128) -> Result<i128, E
     let total: i128 = env.storage().instance().get(&Key::PledgeUnits).unwrap();
     let bal = pledged_balance(env, fund)?;
     mul_div_floor(units, bal + 1, total + VIRTUAL_UNITS)
+}
+
+fn free_cash(w: &Window) -> i128 {
+    (w.cash - w.reserved).max(0)
+}
+
+fn load_line(env: &Env, id: u64) -> Result<Line, Error> {
+    env.storage()
+        .persistent()
+        .get(&Key::Line(id))
+        .ok_or(Error::NoSuchLine)
+}
+
+fn save_line(env: &Env, id: u64, l: &Line) {
+    let key = Key::Line(id);
+    env.storage().persistent().set(&key, l);
+    bump_persistent(env, &key);
+}
+
+fn promote_pending(line: &mut Line, now: u64) {
+    if let Some(p) = line.pending.first() {
+        if now >= p.effective {
+            if !line.payees.contains(&p.payee) {
+                line.payees.push_back(p.payee);
+            }
+            line.pending.pop_front();
+        }
+    }
+}
+
+/// Collateral after haircut must cover principal plus fee to settlement.
+fn check_collateral(
+    cfg: &Config,
+    shares: i128,
+    nav: i128,
+    principal: i128,
+    secs_to_settle: u64,
+) -> Result<(), Error> {
+    let fee_to_settle = fee(principal, cfg.rate_bps, secs_to_settle)?.max(fee(
+        principal,
+        cfg.rate_bps,
+        cfg.min_fee_secs,
+    )?);
+    let value = mul_div_floor(shares, nav, SCALE)?;
+    let lendable = mul_div_floor(value, BPS - cfg.haircut_bps, BPS)?;
+    if add(principal, fee_to_settle)? > lendable {
+        return Err(Error::HaircutBreached);
+    }
+    Ok(())
+}
+
+/// Move `shares` from the holder into the pooled index; returns units.
+fn pledge(env: &Env, cfg: &Config, holder: &Address, shares: i128) -> Result<i128, Error> {
+    let fund = TokenClient::new(env, &cfg.fund);
+    let bal = pledged_balance(env, &fund)?;
+    let total: i128 = env.storage().instance().get(&Key::PledgeUnits).unwrap();
+    let units = mul_div_floor(shares, total + VIRTUAL_UNITS, bal + 1)?;
+    positive(units)?;
+    fund.transfer(holder, env.current_contract_address(), &shares);
+    book_add(env, shares)?;
+    env.storage()
+        .instance()
+        .set(&Key::PledgeUnits, &add(total, units)?);
+    Ok(units)
 }
 
 fn book_add(env: &Env, delta: i128) -> Result<(), Error> {
