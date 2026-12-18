@@ -12,6 +12,7 @@ Config for an MCP client:
    "env": {"NETWORK": "testnet", "AFTERHOURS_DRAWER": "ah2-drawer"}}
 """
 import os
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -45,6 +46,10 @@ def _run(fn):
         return fn()
     except (AfterhoursError, ValueError) as e:
         return {"error": str(e)}
+    except FileNotFoundError:
+        return {"error": "the stellar CLI was not found; install Stellar CLI 30.x"}
+    except (OSError, subprocess.CalledProcessError) as e:
+        return {"error": f"could not run the stellar CLI: {e}"}
 
 
 @server.tool(annotations=READ)
