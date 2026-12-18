@@ -1,9 +1,9 @@
 <p><img src="docs/brand/wordmark-light.svg" alt="Afterhours" width="320"></p>
 
 ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet%20live-E8710A)
-![Tests](https://img.shields.io/badge/tests-118%20passing-success)
+![Tests](https://img.shields.io/badge/tests-124%20passing-success)
 ![On-chain checks](https://img.shields.io/badge/on--chain%20checks-38%2F38-success)
-![Release](https://img.shields.io/badge/attested%20build-v0.1.0-15161C)
+![Release](https://img.shields.io/badge/attested%20build-v0.1.1-15161C)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 **Cash at any hour against tokenized money-market fund shares on Stellar, without selling them and without liquidation.**
@@ -11,7 +11,7 @@
 Tokenized funds such as BENJI trade on Stellar around the clock, but turning shares into cash waits for the fund's next business-day cutoff. Afterhours lets an approved holder pledge fund shares and get USDC in seconds, on a Sunday at 3am if need be, while the shares keep earning. Repay by the deadline and every share comes back with its dividends. Miss it, and the pool asks the fund's own transfer agent to redeem only what is owed, timed to settle at the same cutoff the lenders' money is due; every other share goes back to the holder. Lenders commit USDC to one window at a time and are paid at its cutoff.
 
 - **See it live (no wallet, about 2 minutes):** [https://phoenix-2203.github.io/afterhours/](https://phoenix-2203.github.io/afterhours/): a live mainnet BENJI meter, a weekend calculator, a replay of the real testnet run, and the [live pool](https://phoenix-2203.github.io/afterhours/app/) read straight from the contract
-- **Check every claim in one command** (read-only, no keys; about a minute once the contracts have compiled): `./scripts/verify.sh` reruns 118 tests, then confirms all 38 recorded testnet transactions on public RPC
+- **Check every claim in one command** (read-only, no keys; about a minute once the contracts have compiled): `./scripts/verify.sh` reruns 124 tests, then confirms all 38 recorded testnet transactions on public RPC
 - **Run the whole story yourself on testnet** (15 to 20 minutes, it waits for real 10-minute windows): `./scripts/deploy.sh && ./scripts/demo.sh`
 - **Every claim, its test and its transaction:** [CLAIMS.md](CLAIMS.md)
 - **Demo video:** [link to add]
@@ -64,20 +64,20 @@ Holder ── fund shares ──►│── USDC in seconds ──► holder or
 
 Played on testnet against the attested release build, with 10-minute demo windows ([`deployments/testnet.demo.json`](deployments/testnet.demo.json)). Every step is a real transaction.
 
-1. **A lender commits 10,000 TUSDC** to the window: [`d989b0f2…`](https://stellar.expert/explorer/testnet/tx/d989b0f215827858933da7984e4453909bf2a1d7b6c2d495f5a61d28d68ad5ec)
-2. **Bridge:** a holder pledges 1,000 TMMF and gets 500 TUSDC at once: [`b4a0e953…`](https://stellar.expert/explorer/testnet/tx/b4a0e9539c29e4c51ae19e5387e3da9f0e2aa81348b92f2b19264c5e8c740710)
-3. **Standby line:** 1,500 TMMF pledged, 600 TUSDC reserved, a separate drawer key named: [`7088d5f7…`](https://stellar.expert/explorer/testnet/tx/7088d5f7d6df09bf863c6ac1c1fdd21af8cedd6fc627b8f1834fec4d7424c8f7)
-4. **The drawer (an agent key) draws 400 TUSDC** to the approved payee: [`b3595cae…`](https://stellar.expert/explorer/testnet/tx/b3595cae48a873f49bc97a48e80714f9fd4c8a8cd1eb473e6de54e3e90d8ad34)
+1. **A lender commits 10,000 TUSDC** to the window: [`c2e5614e…`](https://stellar.expert/explorer/testnet/tx/c2e5614e4a6a3d66a586314ed9f487e7697b50da0dab6dc921eb94ad0b1fb344)
+2. **Bridge:** a holder pledges 1,000 TMMF and gets 500 TUSDC at once: [`db4ad3a6…`](https://stellar.expert/explorer/testnet/tx/db4ad3a6eba6569b4519fa72af2d303b451113b493f86c1aaee493066de96203)
+3. **Standby line:** 1,500 TMMF pledged, 600 TUSDC reserved, a separate drawer key named: [`ed82293f…`](https://stellar.expert/explorer/testnet/tx/ed82293f809c5b325e0ed6d89fdcc775f27651ab552546a50344367541a0e861)
+4. **The drawer (an agent key) draws 400 TUSDC** to the approved payee: [`dc62d237…`](https://stellar.expert/explorer/testnet/tx/dc62d237e02a2a25e66728ddb9822a534b55a82405a34fdb44da39e4607a5fd4)
 5. **It tries to pay an address the holder never approved,** and the contract refuses: `Error(Contract, #26)`
-6. **A weekend dividend** lands on the pool as new shares: [`6a9c46ba…`](https://stellar.expert/explorer/testnet/tx/6a9c46bad67d1e99c74b367e031fd3bf2dd526bdc823ae38522ed42e10432688), and the pool books it: [`0d7203ea…`](https://stellar.expert/explorer/testnet/tx/0d7203ead8ea82a13b0841aa82fe5966dcbcdcdf888a251e5afcd642116b3192)
-7. **The bridge is repaid;** every share comes back, dividend included: [`00a54581…`](https://stellar.expert/explorer/testnet/tx/00a54581130629894da9096c11cdcb358fc49d02f51c253fda26b7e9ee6fd780)
-8. **The line misses its deadline.** The pool files a redemption for only what is owed and returns the rest: [`c64fee08…`](https://stellar.expert/explorer/testnet/tx/c64fee08664f91f1493778dfa77e4c0db737aa500d16560166acc288068a048f) (owed 400.0018 TUSDC, redeemed 402.01 of about 1,501 TMMF)
-9. **At the cutoff the transfer agent pays,** [`a04d9bc9…`](https://stellar.expert/explorer/testnet/tx/a04d9bc973de624645bd701888cef6e39780888ec91d5d3a6672a5d0fc82a83a), **the pool collects and refunds the holder's buffer,** [`9c6cf70c…`](https://stellar.expert/explorer/testnet/tx/9c6cf70cef98f25e9e3550186a625ee6cfa91558d459aa2f22bc3a1e9ca37aad)
-10. **The lender withdraws principal plus fees:** [`d9dceffa…`](https://stellar.expert/explorer/testnet/tx/d9dceffaf80fc7b47aff33de6bf8fa87601aa2dae19e5d1a64de85abf5fd3a99)
+6. **A weekend dividend** lands on the pool as new shares: [`bd987238…`](https://stellar.expert/explorer/testnet/tx/bd987238b39765ecb1b177b4c2c61c071177057a32b8210457613a2fd927bd4f), and the pool books it: [`f27b48fd…`](https://stellar.expert/explorer/testnet/tx/f27b48fd4b5404f619557cb8b96968b72c33ca882455188633f5070390d0b7e2)
+7. **The bridge is repaid;** every share comes back, dividend included: [`e794d35e…`](https://stellar.expert/explorer/testnet/tx/e794d35e6d8cbd9b4b0056f4ca67236c006cb22bf866f8e1e77989b5a3c96f99)
+8. **The line misses its deadline.** The pool files a redemption for only what is owed and returns the rest: [`1cd4afeb…`](https://stellar.expert/explorer/testnet/tx/1cd4afeb33edfbd609b3bf558fdd3498111d1335cc898bb9ee587812857ff9b0) (owed 400.0018 TUSDC, redeemed 402.01 of about 1,501 TMMF)
+9. **At the cutoff the transfer agent pays,** [`662de2b9…`](https://stellar.expert/explorer/testnet/tx/662de2b9d5b5bef07a01e63352a676b472343a3759cbae5ce36e717843a40767), **the pool collects and refunds the holder's buffer,** [`713b3424…`](https://stellar.expert/explorer/testnet/tx/713b3424bb67cea8522cfa42c1682e44009e883892ce6ddaaa2d4967ee32e661)
+10. **The lender withdraws principal plus fees:** [`5b34a7c5…`](https://stellar.expert/explorer/testnet/tx/5b34a7c50b3a7cc8733cfe3d18ffd6fe475fd0f9abfa2e48cd811b26bee41155)
 
-**An AI agent, over MCP** ([`deployments/testnet.agent.json`](deployments/testnet.agent.json)): it draws 250 TUSDC from a standby line ([`26f5cd7c…`](https://stellar.expert/explorer/testnet/tx/26f5cd7c1a3f72815fa9ddd29b34ca62a7672666dd29bb207a447b8ae271e292)), is refused when it tries an unapproved payee (`rejected by contract: PayeeNotAllowed (#26)`), and repays with a buffer that the pool refunds ([`322ef8d4…`](https://stellar.expert/explorer/testnet/tx/322ef8d4ec0539da245d59d342e09f7f8def3dbcb9a1c255552b7d8d6985cb23)).
+**An AI agent, over MCP** ([`deployments/testnet.agent.json`](deployments/testnet.agent.json)): it draws 250 TUSDC from a standby line ([`ccc5c3f7…`](https://stellar.expert/explorer/testnet/tx/ccc5c3f7a94407cad4dd8f4833c80b490ad232d1e50a9139f92e74576149fa13)), is refused when it tries an unapproved payee (`rejected by contract: PayeeNotAllowed (#26)`), and repays with a buffer that the pool refunds ([`75edd28b…`](https://stellar.expert/explorer/testnet/tx/75edd28b77bb7b8b77b34e494246b398382ceeb270348112a7872cad6fa81fe0)).
 
-**A post-quantum guardian** ([`deployments/testnet.pq.json`](deployments/testnet.pq.json)): the holder attaches an ML-DSA-65 key ([`efbaea3b…`](https://stellar.expert/explorer/testnet/tx/efbaea3b57c72ec162e14354f2199b0f105144267accfa153bb334f813088b03)); their own classical key is then refused (`rejected by contract: GuardianRequired (#32)`); a tampered signature is refused by the host; a guardian-signed payee is added by another account ([`47a9a117…`](https://stellar.expert/explorer/testnet/tx/47a9a11727094e504ee2d9188d9134977f173719123dead219129cab8ea334a3)) and paid at once ([`8f1e0a18…`](https://stellar.expert/explorer/testnet/tx/8f1e0a18c768de9d8f0925a6399c25e14f666abdb35fdad8e14c9a020d988aba)).
+**A post-quantum guardian** ([`deployments/testnet.pq.json`](deployments/testnet.pq.json)): the holder attaches an ML-DSA-65 key ([`bb4c5d40…`](https://stellar.expert/explorer/testnet/tx/bb4c5d40bf31174c17a6480ed7d00f73865c9b62925d031f4c6c3fe7d9970f71)); their own classical key is then refused (`rejected by contract: GuardianRequired (#32)`); a tampered signature is refused by the host; a guardian-signed payee is added by another account ([`956253ae…`](https://stellar.expert/explorer/testnet/tx/956253ae2da71e81ccea9abb4b4d05e9cd05c9c221cf76b6e5ebca3fc9ce6810)) and paid at once ([`6115fd8d…`](https://stellar.expert/explorer/testnet/tx/6115fd8dc1b5a7fc08c169f08cd25a8a9ca3f93ec20fe1e0aab583aafb653b5b)).
 
 ## What makes Afterhours different
 
@@ -85,7 +85,7 @@ Played on testnet against the attested release build, with 10-minute demo window
 - **Duration matched by design.** Lenders commit to a window that ends at a fund cutoff, and every advance in it matures just before that cutoff, so a missed repayment settles on the same day the lenders' money is due.
 - **The issuer stays in control.** Holders and the pool itself must be approved by the issuer; freezes and clawbacks are respected, detected by `sync()`, and pause new lending.
 - **Safe to hand to an agent.** A drawer key can only draw within a limit, only to payees the holder approved; new payees wait 24 hours, or need a post-quantum guardian signature.
-- **Proof you can re-run.** 118 tests including a randomised invariant fuzzer, 38 testnet checks in one command, and contracts built and attested by GitHub Actions, byte-for-byte the code running on testnet.
+- **Proof you can re-run.** 124 tests including two randomised fuzzers (one with a hostile issuer and oracle), 38 testnet checks in one command, and contracts built and attested by GitHub Actions, byte-for-byte the code running on testnet.
 
 ## How it compares
 
@@ -140,17 +140,17 @@ Played on testnet against the attested release build, with 10-minute demo window
 
 ## Live on testnet
 
-Built from release [v0.1.0](https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.0) by GitHub Actions with signed build provenance; the wasm running on testnet hashes to the release files.
+Built from release [v0.1.1](https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.1) by GitHub Actions with signed build provenance; the wasm running on testnet hashes to the release files.
 
 | Contract | Address | wasm SHA-256 |
 |---|---|---|
-| Pool (`afterhours`) | [`CCXR2N…FJWD`](https://stellar.expert/explorer/testnet/contract/CCXR2NZRPLXGM6YLEZ4MMNZJQAEE3ZMI2LEHTBSFE3DPLYOGPC72FJWD) | `78c6ebbeb92573e3…` |
-| NAV attestor | [`CBJIVD…ACJB`](https://stellar.expert/explorer/testnet/contract/CBJIVDI5BBOG3QWT6A4JBOLGLMIC4JR5KATO3XWZOWYIHZFK3QSZACJB) | `cab06c0bb5f16f8e…` |
-| Mock transfer agent | [`CACUNU…PF6V`](https://stellar.expert/explorer/testnet/contract/CACUNURJPTJORBFBWY36KO4RCTIGSQIKCFJE2JZFPSZSQ5M7CSA6PF6V) | `f7e8a755a700dc6a…` |
-| TMMF, mock gated fund token (SAC) | [`CACFXP…WUDH`](https://stellar.expert/explorer/testnet/contract/CACFXPYTHU4G6QVRRNHKTNW24HZ33EKDPAQSWTZRI7GMR2ZBF6BIWUDH) | Stellar Asset Contract |
-| TUSDC, mock USDC (SAC) | [`CDUDVW…GGZD`](https://stellar.expert/explorer/testnet/contract/CDUDVWKGBSWGXCOC34WBJHJMIVBNCSCVG6UY4EDVAVSXD7ORKT5VGGZD) | Stellar Asset Contract |
+| Pool (`afterhours`) | [`CDT6OB…2CDL`](https://stellar.expert/explorer/testnet/contract/CDT6OBZIB6E4BRX7FII22PVEN63TINLJKEEZUZIENTTRKTUCRBLR2CDL) | `15b3b38da3d2c552…` |
+| NAV attestor | [`CDIM4R…CTT2`](https://stellar.expert/explorer/testnet/contract/CDIM4R7A4MFHHU5WYXDJZONZA2S5YUSOKTC73S6EKCTAQZHDUKVPCTT2) | `cab06c0bb5f16f8e…` |
+| Mock transfer agent | [`CACYIN…O5CN`](https://stellar.expert/explorer/testnet/contract/CACYINWSAHZHNBPH2O3QYPY2BJV6PSTGZC256B62TEMTUPLJ5HZPO5CN) | `f7e8a755a700dc6a…` |
+| TMMF, mock gated fund token (SAC) | [`CCQSDU…WXXS`](https://stellar.expert/explorer/testnet/contract/CCQSDUNX63GKHRSKWP4HS2DCDKV2YPVUZ2IFT3FMER6C2GQ6AMQWWXXS) | Stellar Asset Contract |
+| TUSDC, mock USDC (SAC) | [`CDLXE4…NBJH`](https://stellar.expert/explorer/testnet/contract/CDLXE4RVH7R2SHJX3MJV2VIGARBBJQBQX3MMIGD3KZU67G24FQDTNBJH) | Stellar Asset Contract |
 
-All addresses: [`deployments/testnet.json`](deployments/testnet.json). Check a file: `gh attestation verify afterhours_v0.1.0.wasm -R phoenix-2203/afterhours`.
+All addresses: [`deployments/testnet.json`](deployments/testnet.json). Check a file: `gh attestation verify afterhours_v0.1.1.wasm -R phoenix-2203/afterhours`.
 
 ## Hackathon requirements
 
@@ -182,15 +182,20 @@ Brand kit (marks, outlined wordmarks, icons, covers): [`docs/brand/`](docs/brand
 
 | Check | Where | Result |
 |---|---|---|
-| Pool: windows, bridge, lines, fees, repay, mature, settle, dividends, freeze, clawback, pause, solvency, post-quantum guardian, signed-amount drift | [`contracts/afterhours/src/test.rs`](contracts/afterhours/src/test.rs) | 77 pass |
-| Randomised invariant fuzzer: after every random step, share books never exceed the real balance, the pool never holds less USDC than it owes, every window with debt is at least 100% collateralised; at the end every lender is repaid | [`test/fuzz.rs`](contracts/afterhours/src/test/fuzz.rs) | 12 seeds in CI; a 150-seed run covered 1,420 advances, 748 lines and 1,167 defaults with no violation |
+| Pool: windows, bridge, lines, fees, repay, mature, settle, dividends, freeze, clawback, pause, solvency, post-quantum guardian, signed-amount drift, price band, maturity without a price, total clawback | [`contracts/afterhours/src/test.rs`](contracts/afterhours/src/test.rs) | 83 pass |
+| Randomised invariant fuzzer: after every random step, share books never exceed the real balance, the pool never holds less USDC than it owes, every window with debt is at least 100% collateralised; at the end every lender is repaid | [`test/fuzz.rs`](contracts/afterhours/src/test/fuzz.rs) | 12 seeds in CI; a 300-seed run covered 2,885 advances, 1,504 lines and 2,386 defaults with no violation |
+| Hostile fuzzer: the same, plus issuer clawbacks and freezes, price swings of ±2%, silent signers and admin pauses; at the end every advance is closed and no lender is locked in | [`test/fuzz.rs`](contracts/afterhours/src/test/fuzz.rs) | 12 seeds in CI; a 300-seed run covered 732 advances and 536 defaults with no violation |
+| Whole-repository audit: code checks, then docs against code (test counts, release, addresses, transaction hashes), the agent's error table against the contract, input validation, secrets, links, and the wasm on testnet against the release | [`scripts/audit.py`](scripts/audit.py) | run before every release |
 | NAV attestor: thresholds, replay, ordering, staleness, cross-contract and cross-asset signatures | [`contracts/nav_attestor/src/test.rs`](contracts/nav_attestor/src/test.rs) | 21 pass |
 | Mock transfer agent: approvals, freeze, clawback, dividends, calendar with weekend skip, late and underfunded settlement | [`contracts/mock_transfer_agent/src/test.rs`](contracts/mock_transfer_agent/src/test.rs) | 20 pass |
 | Every recorded testnet transaction succeeded, and every designed rejection was refused | `./scripts/verify.sh` | 38 of 38 |
-| The wasm on testnet is the attested release build | `stellar contract fetch` + `sha256sum` against [SHA256SUMS](deployments/wasm-v0.1.0/SHA256SUMS) | match |
+| The wasm on testnet is the attested release build | `stellar contract fetch` + `sha256sum` against [SHA256SUMS](deployments/wasm-v0.1.1/SHA256SUMS) | match |
 | Format, lint (clippy, warnings as errors), tests and wasm build on every push | [CI](.github/workflows/ci.yml) | green |
 
-Three bugs were found by this testing and fixed, each with a regression test: a signed amount that drifted with the clock (found on testnet), a minimum fee a borrower could dodge, and dividends not booked before shares moved (found by the fuzzer).
+Eight problems were found by this testing and fixed, each with a regression test that failed first:
+
+- During the build: a signed amount that drifted with the clock (found on testnet), a minimum fee a borrower could dodge, and dividends not booked before shares moved (found by the fuzzer).
+- In a later audit (release v0.1.1): a clawback of every pledged share could lock a window's lenders in forever; maturity depended on a fresh price, so silent signers could do the same; a payee proposed before a guardian was attached could still become active; there was no price ceiling, so a compromised signer majority could inflate collateral; and shares kept for a frozen holder dodged clawbacks and missed dividends. The audit also hardened the agent's inputs (amounts, addresses, and arguments that could be read as flags).
 
 ## Trust model and limits
 
@@ -198,6 +203,7 @@ Three bugs were found by this testing and fixed, each with a regression test: a 
 - **Prices need 2 of 3 signers,** bound to this attestor, this asset, a time and a sequence number. No DEX prices are used anywhere.
 - **The issuer keeps its legal controls.** It can freeze the pool or claw back shares; `sync()` detects either and pauses new lending.
 - **Agents are fenced.** A drawer key can't add payees, exceed its limit or draw after the line expires.
+- **Prices must stay in a band** ($0.995 to $1.05 for a $1 money-market fund) to back new lending, and maturity never waits for a price: without one, the whole pledge is redeemed and the excess refunded in USDC.
 
 **Honest limits:**
 - **Not audited; testnet only.** Test assets only. See [RISK.md](RISK.md) for the mapping to the SDF's DeFi security standards.
@@ -205,6 +211,10 @@ Three bugs were found by this testing and fixed, each with a regression test: a 
 - **Demo windows are 10 minutes,** so demo fees are tiny. Production would use daily cutoffs and weekend windows of about 72 hours.
 - **Someone has to call `mature`** before a cutoff; if nobody does, the redemption settles one cutoff later and lenders wait longer (fees keep running).
 - **A NAV drop beyond the 0.5% haircut** between maturity and settlement is a real loss: the reserve takes it first, then that window's lenders.
+- **A pause also stops draws on standby lines,** so a line's guaranteed capacity holds only while the pool isn't paused.
+- **The testnet price is signed on demand.** On the live pool page, new lending shows "Needs a fresh price" when the last signed NAV is older than the limit; that is the contract refusing to lend on a stale price, as designed. `./scripts/nav.py` publishes a new one for whoever holds the signer keys (a fresh `deploy.sh` gives you your own).
+- **No "connect wallet" button.** The fund token is permissioned, so only wallets its issuer approves can hold it. To try borrowing yourself, run `deploy.sh`: you become the issuer of your own test fund and approve your own wallets.
+- **Stellar testnet resets a few times a year** (none are left in 2026). `deploy.sh` and `demo.sh` rebuild everything in about 20 minutes.
 
 ## Architecture
 
@@ -241,7 +251,7 @@ stellar contract build
 ./scripts/verify.sh
 
 # Your own testnet deployment (friendbot-funded accounts, mock assets), then the stories
-./scripts/deploy.sh                 # or RELEASE=v0.1.0 ./scripts/deploy.sh for the attested build
+./scripts/deploy.sh                 # or RELEASE=v0.1.1 ./scripts/deploy.sh for the attested build
 ./scripts/demo.sh                   # bridge, line, dividend, repay, missed deadline, settlement (15-20 min)
 ./scripts/agent_demo.py             # an MCP client draws from a standby line
 ./scripts/pq_demo.py                # post-quantum guardian (runs npm install in scripts/pq)
