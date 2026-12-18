@@ -4,16 +4,30 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const BENJI = "GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5";
 
+  // Run fn once, the first time el scrolls into view.
+  function onView(el, fn, threshold = 0.25) {
+    if (!el) return;
+    if (reduce || !("IntersectionObserver" in window)) { fn(); return; }
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { io.disconnect(); fn(); }
+    }, { threshold });
+    io.observe(el);
+  }
+
   function countUp(el, to, fmt) {
     if (!el) return;
     if (reduce) { el.textContent = fmt(to); return; }
-    const t0 = performance.now(), dur = 1100;
+    el.textContent = fmt(to * 0.5);
+    onView(el, () => run());
+    function run() {
+    const t0 = performance.now(), dur = 1300;
     const step = (t) => {
       const p = Math.min(1, (t - t0) / dur);
       el.textContent = fmt(to * (1 - Math.pow(1 - p, 3)));
       if (p < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
+    }
   }
 
   // ---- 1. Mainnet meter ----
@@ -138,12 +152,74 @@
   async function stats() {
     const st = await AH.data("stats").catch(() => null);
     if (!st) return;
-    $("s-tests").textContent = st.tests;
+    countUp($("s-tests"), st.tests, (v) => String(Math.round(v)));
     $("s-checks").textContent = `${st.onchain_ok}/${st.onchain_total}`;
   }
 
+  // ---- 5. Reveal sections as they scroll in ----
+  function reveals() {
+    document.querySelectorAll("[data-stagger]").forEach((g) => {
+      [...g.children].forEach((c, i) => c.style.setProperty("--d", (i * 0.09).toFixed(2) + "s"));
+    });
+    document.querySelectorAll("[data-reveal], [data-stagger], .steps").forEach((el) => onView(el, () => el.classList.add("in"), 0.15));
+  }
+
+  // ---- 6. Live testnet ledger ----
+  async function ledger() {
+    try {
+      const r = await fetch("https://soroban-testnet.stellar.org", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLatestLedger" }) }).then((x) => x.json());
+      const el = $("ledger"), txt = "ledger " + AH.num(r.result.sequence);
+      if (el.textContent !== txt) { el.textContent = txt; el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+    } catch (e) { $("ledger").textContent = "testnet"; }
+  }
+
+  // ---- 7. The week, drawn from the clock: the fund's cash desk against every hour ----
+  function week() {
+    const g = $("week-grid"); if (!g) return;
+    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    // Business hours in New York, 09:00-16:00 ET, as UTC hours (EST, UTC-5).
+    const open = 14, close = 21;
+    g.innerHTML = days.map((d, i) => {
+      const we = i > 4;
+      const desk = we ? '<span class="closed">closed</span>' : `<span class="fill" style="left:${(open / 24) * 100}%;width:${((close - open) / 24) * 100}%;--d:${(0.1 + i * 0.08).toFixed(2)}s"></span>`;
+      return `<div class="wd${we ? " we" : ""}"><b>${d}</b><div class="lane desk">${desk}</div><div class="lane ah"><span class="fill" style="--d:${(0.5 + i * 0.08).toFixed(2)}s"></span></div></div>`;
+    }).join("") + '<span class="nowline" id="nowline"></span>';
+    const tick = () => {
+      const n = new Date();
+      const dow = (n.getUTCDay() + 6) % 7; // Mon = 0
+      const h = n.getUTCHours() + n.getUTCMinutes() / 60;
+      const frac = (dow + h / 24) / 7;
+      const nl = $("nowline");
+      if (nl) nl.style.left = `calc(${(frac * 100).toFixed(3)}% - 1px)`;
+      const openNow = dow < 5 && h >= open && h < close;
+      $("week-now").textContent = `Now: ${days[dow]} ${String(n.getUTCHours()).padStart(2, "0")}:${String(n.getUTCMinutes()).padStart(2, "0")} UTC · fund cash desk ${openNow ? "open" : "closed"} · Afterhours open`;
+    };
+    tick(); setInterval(tick, 30000);
+  }
+
+  // ---- 8. Hero: the quote card plays once, then shows a real testnet draw ----
+  async function heroIntro() {
+    const demo = await AH.data("testnet.demo").catch(() => null);
+    const draw = demo && demo.steps.find((x) => /^draw \(agent key\)$/.test(x.step));
+    if (draw) { $("q-tx").textContent = draw.tx.slice(0, 8); $("q-tx").href = draw.explorer; }
+    const card = document.querySelector(".quote-wrap .card");
+    if (reduce) { if (draw) $("q-toast").classList.add("on"); return; }
+    const inp = $("c-amt"), target = Number(inp.value) || 250000, t0 = performance.now(), dur = 1400;
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      inp.value = Math.round((target * e) / 1000) * 1000 || 1000;
+      calc();
+      if (p < 1) requestAnimationFrame(step);
+      else { inp.value = target; calc(); card.classList.add("sweep"); setTimeout(() => draw && $("q-toast").classList.add("on"), 900); }
+    };
+    setTimeout(() => requestAnimationFrame(step), 350);
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
-    meter(); stats(); calc(); replay(); solvency();
+    meter(); stats(); calc(); solvency(); reveals(); week(); heroIntro();
+    onView($("receipt"), replay, 0.3);
+    ledger(); setInterval(ledger, 6000);
     $("c-amt").addEventListener("input", calc);
     $("c-sh").addEventListener("input", calc);
     $("c-hrs").addEventListener("input", calc);

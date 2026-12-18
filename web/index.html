@@ -18,6 +18,7 @@
     var t; try { t = localStorage.getItem("ah-theme"); } catch (e) {}
     if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     document.documentElement.dataset.theme = t;
+    document.documentElement.classList.add("js");
   })();
 </script>
 <link rel="stylesheet" href="assets/site.css">
@@ -40,7 +41,7 @@
 <main id="main">
 <section class="hero center">
   <div class="wrap">
-    <p class="eyebrow"><span class="dot"></span>Live on Stellar testnet · release v0.1.1</p>
+    <p class="eyebrow"><span class="dot pulse"></span>Live on Stellar testnet · <span id="ledger">ledger …</span> · release v0.1.1</p>
     <h1>Cash after hours.<br><span class="soft">Without selling a share.</span></h1>
     <p class="lede">Borrow USDC against tokenized money-market fund shares in seconds, even on a Sunday, and keep the yield. Repay by Monday, or the fund redeems only what you owe.</p>
     <div class="btns">
@@ -49,7 +50,7 @@
     </div>
 
     <div class="quote-wrap" id="calculator">
-      <div class="card" style="text-align:left">
+      <div class="card" style="text-align:left"><div class="toast" id="q-toast" aria-hidden="true"><span class="ok">✓</span> Drawn in about 5 s on testnet · <a class="mono" id="q-tx" href="#" target="_blank" rel="noopener">tx</a></div>
         <div class="card-h"><span>Borrow until Monday's cutoff · <span id="c-kind">one-off bridge</span></span><span class="live"><span class="dot"></span>Testnet</span></div>
         <div class="fld"><div style="flex:1"><label for="c-amt">You receive</label><input type="number" id="c-amt" value="250000" min="1" step="1000" inputmode="decimal"><output id="o-amt"></output></div><span class="tok"><i class="u"></i>USDC</span></div>
         <div class="fld"><div style="flex:1"><label for="c-sh">You pledge</label><input type="number" id="c-sh" value="300000" min="1" step="1000" inputmode="decimal"><output id="o-sh"></output></div><span class="tok"><i class="f"></i>Fund shares</span></div>
@@ -77,7 +78,7 @@
 
 <section style="padding:96px 0 0">
   <div class="wrap">
-    <div class="stats" aria-live="polite">
+    <div class="stats" aria-live="polite" data-stagger>
       <div><b class="fund" id="m-weekend">2,030</b><span id="m-weekend-label">BENJI payouts last weekend that nobody could turn into cash before Monday</span></div>
       <div><b id="m-holders">1,411</b><span>wallets the issuer has approved to hold BENJI</span></div>
       <div><b id="m-supply">—</b><span>BENJI held by those wallets</span></div>
@@ -89,8 +90,13 @@
 
 <section id="problem">
   <div class="wrap">
-    <div class="sec-h"><h2>Tokenized funds trade around the clock. <span class="soft">Their cash still keeps office hours.</span></h2></div>
-    <div class="grid3">
+    <div class="sec-h" data-reveal><h2>Tokenized funds trade around the clock. <span class="soft">Their cash still keeps office hours.</span></h2></div>
+    <figure class="week" id="week" data-reveal aria-label="One week: the fund's cash desk is open on weekday business hours only; Afterhours is open all week">
+      <div class="week-head"><span>This week, UTC</span><span id="week-now"></span></div>
+      <div class="week-grid" id="week-grid"></div>
+      <div class="week-legend"><span><i class="lg desk"></i>Fund cash desk (business hours)</span><span><i class="lg ah"></i>Afterhours (every hour)</span><span><i class="lg now"></i>Now</span></div>
+    </figure>
+    <div class="grid3" data-stagger>
       <div><div class="ico">01</div><h3>Cash waits for a business day</h3><p>Redeeming shares waits for the transfer agent's next cutoff. Last weekend the issuer paid <b class="mono" id="p-weekend">2,030</b> dividends as new shares, and none could become cash before Monday.</p><div class="via">Horizon payments from the BENJI issuer; reading them as dividends is our inference</div></div>
       <div><div class="ico">02</div><h3>Nothing on-chain lends against them</h3><p><b class="mono" id="p-contracts">0</b> BENJI sits in any smart contract, held by <b class="mono" id="p-holders">1,411</b> approved wallets. The issuer can freeze and claw back, so a pool that liquidates by selling to anyone can't hold them.</p><div class="via">Horizon asset stats · <a href="https://stellar.expert/explorer/public/asset/BENJI-GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5">StellarExpert</a></div></div>
       <div><div class="ico">03</div><h3>So holders sell, or wait</h3><p>A desk that needs dollars on Sunday sells its yield-bearing shares and buys them back later, or misses the trade. Tokenized funds and treasuries on Stellar passed $5 billion in 2026.</p><div class="via"><a href="https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail">Stellar Hacks: Full Orbit brief</a></div></div>
@@ -100,16 +106,16 @@
 
 <section id="how" class="alt">
   <div class="wrap">
-    <div class="sec-h"><h2>Lend for one window. <span class="soft">Get paid at its cutoff.</span></h2><p>Every window ends at one of the fund's own settlement cutoffs, and every advance in it matures just before. Nothing is ever sold on a market.</p></div>
+    <div class="sec-h" data-reveal><h2>Lend for one window. <span class="soft">Get paid at its cutoff.</span></h2><p>Every window ends at one of the fund's own settlement cutoffs, and every advance in it matures just before. Nothing is ever sold on a market.</p></div>
     <div class="how">
-      <ol class="steps">
+      <ol class="steps" data-stagger>
         <li><h3>Lenders commit USDC to a window</h3><p>Their money comes back at a known cutoff, with the fees borrowers paid.</p><div class="via">lp_deposit · capacity()</div></li>
         <li><h3>Holders pledge shares, get USDC in seconds</h3><p>A one-off bridge pays at once. A standby line reserves capacity before the weekend and lets a separate key, such as an AI agent, draw only to approved payees.</p><div class="via">bridge · open_line · draw</div></li>
         <li><h3>Shares keep earning</h3><p>Dividends paid to the pool as new shares belong to the borrowers who pledged them.</p><div class="via">sync · pledged_shares()</div></li>
         <li><h3>Monday: repay, or the fund repays</h3><p>Repay and every share comes back. Miss it and the pool redeems only the debt and fee through the fund's own transfer agent, at that same cutoff.</p><div class="via">repay · mature · settle</div></li>
       </ol>
       <div>
-        <div class="window" id="receipt" aria-label="Replay of a real testnet run">
+        <div class="window" id="receipt" data-reveal aria-label="Replay of a real testnet run">
           <div class="window-bar"><i></i><i></i><i></i><span>Real testnet run · <span id="rc-when"></span></span><span class="r">tx</span></div>
           <div class="receipt"><div id="rc-lines"></div><div class="stamp" id="rc-stamp">Lenders paid in full</div></div>
         </div>
@@ -121,8 +127,8 @@
 
 <section id="who">
   <div class="wrap">
-    <div class="sec-h"><h2>For anyone holding fund shares <span class="soft">who might need dollars at the wrong hour.</span></h2></div>
-    <div class="grid3">
+    <div class="sec-h" data-reveal><h2>For anyone holding fund shares <span class="soft">who might need dollars at the wrong hour.</span></h2></div>
+    <div class="grid3" data-stagger>
       <div><h3>Trading desks</h3><p>A margin call at 3am on Sunday: draw USDC against T-bill fund shares in seconds, and keep the position and the yield.</p></div>
       <div><h3>Crypto treasuries</h3><p>Keep reserves in a regulated fund and still meet a weekend payout without selling the fund.</p></div>
       <div><h3>AI agents with a budget</h3><p>Give an agent a drawer key: it draws within a limit, only to payees you approved, and nowhere else.</p></div>
@@ -135,8 +141,8 @@
 
 <section id="compare" class="alt">
   <div class="wrap">
-    <div class="sec-h"><h2>What you keep, and what it costs. <span class="soft">Honestly.</span></h2></div>
-    <div class="scroll">
+    <div class="sec-h" data-reveal><h2>What you keep, and what it costs. <span class="soft">Honestly.</span></h2></div>
+    <div class="scroll" data-reveal>
     <table class="tbl">
       <thead><tr><th></th><th>Sell the shares</th><th>Liquidating lending pool</th><th>Issuer instant redemption</th><th class="us">Afterhours</th></tr></thead>
       <tbody>
@@ -156,8 +162,8 @@
 
 <section id="proof">
   <div class="wrap">
-    <div class="sec-h"><h2>Every claim is a test and a transaction. <span class="soft">Check them yourself.</span></h2></div>
-    <div class="proof">
+    <div class="sec-h" data-reveal><h2>Every claim is a test and a transaction. <span class="soft">Check them yourself.</span></h2></div>
+    <div class="proof" data-stagger>
       <div><b id="pf-solv">—</b><p>Live solvency of the testnet pool, read from its own <span class="mono">solvency()</span> just now.</p></div>
       <div><b id="s-checks">38/38</b><p>recorded testnet transactions re-checked on public RPC by one read-only script.</p></div>
       <div><b id="s-tests">124</b><p>tests, plus two fuzzers: one with a hostile issuer and oracle.</p></div>
@@ -170,8 +176,8 @@
 
 <section id="faq" class="alt">
   <div class="wrap">
-    <div class="sec-h"><h2>Questions, the hard ones first.</h2></div>
-    <div class="faq">
+    <div class="sec-h" data-reveal><h2>Questions, the hard ones first.</h2></div>
+    <div class="faq" data-reveal>
       <details><summary>What is real and what is mocked?</summary><p>The contracts, the testnet deployment, every transaction and the mainnet BENJI data are real. On testnet the fund token (TMMF) and USDC (TUSDC) are test assets, a mock contract plays the fund's transfer agent, and the price is signed by keys we generated. The organizers confirmed labelled mocks are fine.</p></details>
       <details><summary>What happens if the fund's price moves or the signers go quiet?</summary><p>New lending needs a fresh price signed by 2 of 3 keys, inside a $0.995 to $1.05 band. At maturity the pool redeems with a 0.5% buffer; without a usable price it redeems the whole pledge and refunds the excess in USDC. A shortfall hits a first-loss reserve first, then that window's lenders, and is recorded on-chain.</p></details>
       <details><summary>What if the issuer freezes the pool or claws shares back?</summary><p>Those are the issuer's legal controls and the pool respects them. <span class="mono">sync()</span> detects either and pauses new lending; repayment keeps working; a clawback is shared pro rata, and even a clawback of every pledged share can't lock lenders in.</p></details>

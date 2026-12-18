@@ -225,6 +225,45 @@ footer a { display: block; text-decoration: none; padding: 3px 0; }
 .calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
 .calc pre.cmd { background: var(--field); }
 
+/* Motion: data-driven and calm. Everything is visible without JS and off
+   under reduced motion. */
+.js [data-reveal], .js [data-stagger] > * { opacity: 0; transform: translateY(18px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+.js [data-reveal].in, .js [data-stagger].in > * { opacity: 1; transform: none; }
+.pulse { animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 22%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--amber) 0%, transparent); } }
+#ledger { font-variant-numeric: tabular-nums; }
+.quote-wrap .card::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; background: conic-gradient(from var(--a, 0deg), transparent 0 78%, var(--gold-1) 88%, transparent 98%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; }
+.quote-wrap .card.sweep::after { animation: sweep 2.2s cubic-bezier(.4,0,.2,1) 1; }
+@property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes sweep { 0% { --a: 0deg; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { --a: 360deg; opacity: 0; } }
+.toast { position: absolute; top: -18px; right: 22px; z-index: 2; display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 7px 13px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.35); opacity: 0; transform: translateY(8px) scale(.98); transition: .5s cubic-bezier(.2,.7,.2,1); }
+.toast.on { opacity: 1; transform: none; }
+.toast .ok { color: var(--good); font-weight: 600; } .toast a { color: var(--sub); }
+.flash { animation: flash .9s ease-out 1; }
+@keyframes flash { 0% { color: var(--accent); } 100% { color: inherit; } }
+.js .steps li::after { transform-origin: top; transform: scaleY(0); transition: transform 1s cubic-bezier(.2,.7,.2,1) .35s; }
+.js .steps.in li::after { transform: scaleY(1); }
+
+/* Week strip: the fund's cash desk against every hour */
+.week { margin: 0 0 56px; padding: 22px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+.week-head { display: flex; justify-content: space-between; font: 500 12.5px var(--mono); color: var(--sub); margin-bottom: 14px; }
+.week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; position: relative; }
+.wd { position: relative; }
+.wd b { display: block; font: 500 12.5px var(--mono); color: var(--sub); margin-bottom: 8px; }
+.wd.we b { color: var(--accent); }
+.lane { position: relative; height: 18px; border-radius: 6px; background: var(--chip); overflow: hidden; margin-bottom: 6px; }
+.lane .fill { position: absolute; top: 0; bottom: 0; border-radius: 6px; transform-origin: left; transform: scaleX(0); transition: transform .9s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+.week.in .lane .fill { transform: scaleX(1); }
+.lane.desk .fill { background: color-mix(in srgb, var(--ink) 55%, transparent); }
+.lane.ah .fill { left: 0; right: 0; background: linear-gradient(90deg, var(--gold-2), var(--gold-1)); }
+.week .closed { position: absolute; inset: 0; display: grid; place-items: center; font: 500 11px var(--mono); color: var(--sub); opacity: 0; transition: opacity .6s 1.2s; }
+.week.in .closed { opacity: 1; }
+.nowline { position: absolute; top: 22px; bottom: 0; width: 2px; background: var(--amber); border-radius: 2px; box-shadow: 0 0 12px var(--amber); opacity: 0; transition: left 1.4s cubic-bezier(.2,.7,.2,1) .4s, opacity .4s .4s; left: 0; }
+.week.in .nowline { opacity: 1; }
+.week-legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px; font-size: 13px; color: var(--sub); }
+.lg { display: inline-block; width: 18px; height: 8px; border-radius: 4px; margin-right: 7px; vertical-align: 1px; }
+.lg.desk { background: color-mix(in srgb, var(--ink) 55%, transparent); } .lg.ah { background: linear-gradient(90deg, var(--gold-2), var(--gold-1)); } .lg.now { width: 3px; height: 12px; background: var(--amber); }
+
 @media (max-width: 900px) {
   nav.links { display: none; }
   section { padding: 84px 0; }
@@ -242,6 +281,7 @@ footer a { display: block; text-decoration: none; padding: 3px 0; }
   .fld input[type=number] { font-size: 24px; }
 }
 @media (max-width: 520px) {
+  .week-grid { gap: 3px; } .wd b { font-size: 11px; } .week .closed { font-size: 0; } .toast { right: 12px; font-size: 12px; }
   .stats, .kpis, .proof { grid-template-columns: minmax(0, 1fr); }
   .stats > div { padding-left: 0 !important; border-left: 0 !important; border-top: 1px solid var(--line); }
   .stats > div:first-child { border-top: 0; }
@@ -249,7 +289,9 @@ footer a { display: block; text-decoration: none; padding: 3px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
-  .receipt .line { opacity: 1; transform: none; }
+  .receipt .line, .js [data-reveal], .js [data-stagger] > * { opacity: 1; transform: none; }
+  .lane .fill, .js .steps li::after { transform: none !important; }
+  .week .closed, .week .nowline { opacity: 1; }
 }
 @media print {
   header.top, footer, .tabs, .btns, .icon-btn { display: none !important; }
