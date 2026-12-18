@@ -9,7 +9,7 @@ key; signing happens in the Stellar CLI keystore under an alias.
 Run:   python3 agent/mcp_server.py            (stdio)
 Config for an MCP client:
   {"command": "python3", "args": ["<repo>/agent/mcp_server.py"],
-   "env": {"NETWORK": "testnet", "AFTERHOURS_DRAWER": "ah4-drawer"}}
+   "env": {"NETWORK": "testnet", "AFTERHOURS_DRAWER": "ah5-drawer"}}
 """
 import os
 import subprocess
