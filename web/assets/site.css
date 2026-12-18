@@ -76,7 +76,7 @@ h1 em, h2 em { color: var(--amber); }
 .row b { font: 500 15px var(--mono); text-align: right; }
 .row[hidden], .note[hidden] { display: none; }
 .src { font: 400 12px var(--mono); color: var(--muted); margin-top: 10px; }
-.fund { color: var(--amber); } .usd { color: var(--cobalt); } .good { color: var(--good); } .bad { color: var(--bad); }
+.fund { color: var(--amber); } .usd { color: var(--cobalt); } .good { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--amber); }
 
 /* Band */
 .band { background: var(--band); color: var(--band-text); }

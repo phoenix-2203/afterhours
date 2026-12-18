@@ -52,13 +52,30 @@
     lines.push(`<p class="${ok ? "status-ok" : "status-warn"}"><b>${ok ? "All clear." : "Needs attention."}</b> The pool holds ${usdc(held)} against ${usdc(owed)} owed to its lenders and first-loss reserve (${held >= owed ? "fully covered" : "SHORT by " + usdc(owed - held)}).</p>`);
     lines.push(`<p>${ws.length} live window${ws.length === 1 ? "" : "s"}. ${usdc(lent)} is lent out${isFinite(minCov) ? `, with the thinnest collateral coverage at ${(minCov / 100).toFixed(1)}%` : ""}. ${usdc(reserved)} is reserved for standby lines. ${usdc(redeeming)} is on its way back through fund redemptions.</p>`);
     lines.push(`<p>Fund shares: the pool holds ${AH.units(sharesHeld)} TMMF and its books show ${AH.units(sharesBooked)}. ${sharesHeld === sharesBooked ? "They match: no clawback." : sharesHeld > sharesBooked ? `The ${AH.units(sharesHeld - sharesBooked)} extra are dividends waiting to be booked by the next sync().` : `<b class="bad">${AH.units(sharesBooked - sharesHeld)} shares are missing: an issuer clawback. Run sync().</b>`}</p>`);
-    lines.push(`<p>Price: the last signed NAV is ${AH.units(s.nav, 4)}, signed ${navAge}. New lending ${s.paused ? '<b class="bad">is paused</b>' : "is open"}. Realised shortfalls to date: ${usdc(loss)}. First-loss reserve: ${usdc(s.reserve)}.</p>`);
+    const ps = priceState(s, cfg);
+    lines.push(`<p>Price: the last signed NAV is ${AH.units(s.nav, 4)}, signed ${navAge}. New lending ${s.paused ? '<b class="bad">is paused</b>' : ps.ok ? "is open" : `<b class="warn">waits for a fresh price</b> (${ps.why}; the contract refuses to lend on it, while repayments and maturities still work)`}. Realised shortfalls to date: ${usdc(loss)}. First-loss reserve: ${usdc(s.reserve)}.</p>`);
     lines.push(`<p class="muted" style="font-size:14px">Parameters (fixed at deploy): ${pct(cfg.rate_bps)} APR per second with a ${Number(cfg.min_fee_secs) / 3600}-hour minimum, ${pct(cfg.haircut_bps)} haircut, NAV band ${AH.units(cfg.nav_floor, 3)}–${cfg.nav_ceiling ? AH.units(cfg.nav_ceiling, 3) : "n/a"}, ${pct(cfg.borrower_cap_bps)} per-borrower cap, ${pct(cfg.commitment_bps)} commitment fee, ${pct(cfg.reserve_bps)} of it to the reserve.</p>`);
     $("report").innerHTML =
       `<p class="kicker" style="margin:0 0 6px">Monday Report · ${now.toISOString().slice(0, 16).replace("T", " ")} UTC</p>` +
       `<h3>Afterhours pool on testnet</h3><p class="mono muted" style="font-size:13px;margin-top:2px">${dep.contracts.afterhours}</p>` +
       lines.join("") +
       `<p class="src">Generated in your browser from the contract's solvency() and config() views. Nothing here is typed by hand.</p>`;
+  }
+
+  // Same rule as the contract's fresh_nav(): Saturday to Monday (UTC) allow
+  // the weekend age, other days the weekday age; the price must sit in band.
+  function priceState(s, cfg) {
+    if (!s.nav_timestamp || BigInt(s.nav_timestamp) === 0n) return { ok: false, why: "no signed price yet" };
+    const now = Math.floor(Date.now() / 1000);
+    const day = (Math.floor(now / 86400) + 4) % 7; // 0 = Sunday
+    const weekend = day === 6 || day === 0 || day === 1;
+    const maxAge = Number(weekend ? cfg.nav_age_weekend : cfg.nav_age_weekday);
+    const age = now - Number(s.nav_timestamp);
+    const p = BigInt(s.nav);
+    if (age > maxAge) return { ok: false, why: `the signed price is older than ${Math.round(maxAge / 3600)} hours` };
+    if (p < BigInt(cfg.nav_floor)) return { ok: false, why: "the signed price is below the floor" };
+    if (cfg.nav_ceiling && p > BigInt(cfg.nav_ceiling)) return { ok: false, why: "the signed price is above the ceiling" };
+    return { ok: true, why: "" };
   }
 
   async function issuer(dep, s) {
@@ -96,7 +113,10 @@
       $("k-reserve").textContent = AH.units(s.reserve, 7);
       $("k-rate").textContent = pct(cfg.rate_bps) + " · " + pct(cfg.haircut_bps);
       $("k-cap").textContent = pct(cfg.borrower_cap_bps);
-      $("k-paused").textContent = s.paused ? "Paused" : "Open"; $("k-paused").className = s.paused ? "bad" : "good";
+      const ps = priceState(s, cfg);
+      $("k-paused").textContent = s.paused ? "Paused" : ps.ok ? "Open" : "Needs a fresh price";
+      $("k-paused").className = s.paused ? "bad" : ps.ok ? "good" : "warn";
+      $("k-paused").title = ps.ok ? "" : `New advances are refused because ${ps.why}. Testnet signers publish on demand (scripts/nav.py).`;
       const tb = $("win-table").querySelector("tbody");
       tb.innerHTML = s.windows.length ? "" : '<tr><td colspan="8" class="muted">No live windows right now: every window has been repaid and withdrawn. Run scripts/demo.sh to open one.</td></tr>';
       s.windows.slice().sort((a, b) => Number(a.cutoff) - Number(b.cutoff)).forEach((w) => {
