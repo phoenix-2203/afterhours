@@ -45,6 +45,7 @@ fn base_config(env: &Env) -> Config {
         min_fee_secs: 3_600,
         grace_secs: GRACE,
         nav_floor: 9_950_000,
+        nav_ceiling: 10_500_000,
         nav_age_weekday: 26 * 3_600,
         nav_age_weekend: 74 * 3_600,
         borrower_cap_bps: 2_500,
@@ -1540,6 +1541,123 @@ fn pq_payee_add_cost_fits_a_transaction() {
     let cpu = h.env.cost_estimate().budget().cpu_instruction_cost();
     std::println!("add_payee_pq cpu instructions: {cpu}");
     assert!(cpu < 20_000_000, "cpu {cpu}");
+}
+
+// ---------------- Liveness and adversarial cases (audit round 1) ----------------
+
+#[test]
+fn guardian_cancels_payee_proposed_before_it() {
+    let h = setup_custom(LpMode::Open, 180);
+    h.lp(10_000 * ONE);
+    let holder = h.holder(5_000 * ONE);
+    let (id, _, _) = open_line(&h, &holder, 5_000 * ONE, 1_000 * ONE);
+    let sneaky = Address::generate(&h.env);
+    h.pool.propose_payee(&id, &sneaky);
+    let g = pq::guard();
+    h.pool.set_guardian(&id, &BytesN::from_array(&h.env, &g.pk));
+    h.at(T0 + 181);
+    assert_eq!(
+        h.pool.try_draw(&id, &(10 * ONE), &sneaky),
+        Err(Ok(Error::PayeeNotAllowed))
+    );
+}
+
+#[test]
+fn mature_after_total_clawback_closes_advance() {
+    let h = setup();
+    let lp = h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(500 * ONE), &holder);
+    h.agent.clawback(&h.pool.address, &(1_000 * ONE));
+    h.pool.sync();
+    let a = h.pool.advance(&id);
+    h.at(a.maturity);
+    h.pool.mature(&id);
+    let a = h.pool.advance(&id);
+    assert_eq!(a.status, AdvanceStatus::Settled);
+    let w = h.pool.window(&a.window);
+    assert_eq!(w.open, 0);
+    assert!(w.loss > 0);
+    h.at(a.window);
+    let units = h.pool.lp_units(&a.window, &lp);
+    assert!(h.pool.lp_withdraw(&lp, &a.window, &units) > 0);
+}
+
+#[test]
+fn mature_without_fresh_nav_still_closes() {
+    let h = setup();
+    let lp = h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&holder, &(1_000 * ONE), &(500 * ONE), &holder);
+    let a = h.pool.advance(&id);
+    // Signers go quiet for over three days.
+    h.at(T0 + 80 * 3_600);
+    let ticket = h.pool.mature(&id);
+    let a2 = h.pool.advance(&id);
+    assert_eq!(a2.status, AdvanceStatus::Redeeming);
+    // Without a price the pool redeems the whole pledge; settlement refunds
+    // the excess to the holder in USDC.
+    assert!(a2.redeemed_shares > 990 * ONE);
+    h.at(h.agent.ticket(&ticket).settle_after);
+    h.publish_nav(ONE);
+    h.agent.settle(&ticket);
+    let before = h.usdc.balance(&holder);
+    h.pool.settle(&id);
+    assert!(h.usdc.balance(&holder) - before > 400 * ONE);
+    let units = h.pool.lp_units(&a.window, &lp);
+    assert!(h.pool.lp_withdraw(&lp, &a.window, &units) > 10_000 * ONE);
+}
+
+#[test]
+fn nav_above_ceiling_blocks_lending() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let holder = h.holder(1_000 * ONE);
+    // A compromised signer majority posts a 3x price to over-borrow.
+    h.at(T0 + 1);
+    h.publish_nav(3 * ONE);
+    assert_eq!(
+        h.pool
+            .try_bridge(&holder, &(1_000 * ONE), &(2_000 * ONE), &holder),
+        Err(Ok(Error::NavAboveCeiling))
+    );
+}
+
+#[test]
+fn frozen_holders_kept_shares_share_dividends_and_clawbacks() {
+    let h = setup();
+    h.lp(10_000 * ONE);
+    let frozen = h.holder(1_000 * ONE);
+    let other = h.holder(1_000 * ONE);
+    let id = h
+        .pool
+        .bridge(&frozen, &(1_000 * ONE), &(100 * ONE), &frozen);
+    h.pool.bridge(&other, &(1_000 * ONE), &(100 * ONE), &other);
+    // Repaid while frozen: the shares are kept for the holder.
+    h.agent.set_authorized(&frozen, &false);
+    let owed = h.pool.owed(&id);
+    h.pool.repay(&frozen, &id, &owed);
+    let kept = h.pool.unclaimed(&frozen);
+    assert!((kept - 1_000 * ONE).abs() <= 2, "kept {kept}");
+    // A 1% dividend reaches the kept shares too.
+    h.agent
+        .pay_dividend(&vec![&h.env, h.pool.address.clone()], &10_000_000);
+    let kept2 = h.pool.unclaimed(&frozen);
+    assert!((kept2 - 1_010 * ONE).abs() <= 2, "kept {kept2}");
+    // A clawback of 10% of the pool is shared pro rata, not dumped on one side.
+    let bal = h.fund.balance(&h.pool.address);
+    h.agent.clawback(&h.pool.address, &(bal / 10));
+    h.pool.sync();
+    let kept3 = h.pool.unclaimed(&frozen);
+    assert!((kept3 - 909 * ONE).abs() <= ONE, "kept {kept3}");
+    // Claiming pays exactly what the view shows and leaves nothing behind.
+    h.agent.set_authorized(&frozen, &true);
+    assert_eq!(h.pool.claim_shares(&frozen), kept3);
+    assert_eq!(h.pool.unclaimed(&frozen), 0);
 }
 
 mod fuzz;

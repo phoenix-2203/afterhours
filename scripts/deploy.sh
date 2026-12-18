@@ -123,7 +123,7 @@ log "Deploy afterhours"
 CFG=$(cat <<JSON
 {"admin":"$ADMIN","fund":"$FUND","usdc":"$USDC","nav":"$NAV","agent":"$AGENT",
  "haircut_bps":"50","rate_bps":"400","min_fee_secs":3600,"grace_secs":$GRACE,
- "nav_floor":"9950000","nav_age_weekday":93600,"nav_age_weekend":266400,
+ "nav_floor":"9950000","nav_ceiling":"10500000","nav_age_weekday":93600,"nav_age_weekend":266400,
  "borrower_cap_bps":"2500","min_deposit":"10000000","lp_mode":"Open",
  "commitment_bps":"25","reserve_bps":"2000","payee_delay_secs":$PAYEE_DELAY}
 JSON

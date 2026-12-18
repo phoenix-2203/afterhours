@@ -20,14 +20,33 @@ ROOT = Path(__file__).resolve().parents[2]
 SCALE = Decimal(10_000_000)
 
 
+AMOUNT = re.compile(r"^\d{1,20}(\.\d{1,7})?$")
+ADDRESS = re.compile(r"^[GC][A-Z2-7]{55}$")
+I128_MAX = 2**127 - 1
+
+
 def to_units(amount: str | float | int | Decimal) -> int:
-    d = Decimal(str(amount))
-    if d <= 0:
+    """Plain decimal USDC ("250", "0.5") to 7-decimal units. Rejects
+    anything else: signs, exponents, separators, NaN, too many decimals."""
+    text = str(amount).strip()
+    if not AMOUNT.match(text):
+        if re.match(r"^\d+\.\d{8,}$", text):
+            raise ValueError("at most 7 decimal places")
+        raise ValueError(f"not a plain positive amount: {text!r}")
+    units = int(Decimal(text) * SCALE)
+    if units <= 0:
         raise ValueError("amount must be positive")
-    units = d * SCALE
-    if units != units.to_integral_value():
-        raise ValueError("at most 7 decimal places")
-    return int(units)
+    if units > I128_MAX:
+        raise ValueError("amount too large")
+    return units
+
+
+def check_address(addr: str) -> str:
+    """A Stellar account (G...) or contract (C...) address."""
+    addr = str(addr).strip()
+    if not ADDRESS.match(addr):
+        raise ValueError(f"not a Stellar address: {addr!r}")
+    return addr
 
 
 def to_human(units: int | str) -> str:
@@ -49,6 +68,7 @@ ERRORS = {
     23: "NothingToClaim", 24: "NoSuchLine", 25: "LineClosed", 26: "PayeeNotAllowed",
     27: "OverLimit", 28: "TooManyPayees", 29: "LineExpired", 30: "NotYourLine",
     31: "FeeAboveMax", 32: "GuardianRequired", 33: "GuardianAlreadySet", 34: "NoGuardian",
+    35: "NavAboveCeiling",
 }
 
 
@@ -79,7 +99,8 @@ class Afterhours:
             cmd += ["--send", "no"]
         cmd += ["--", fn]
         for k, v in args.items():
-            cmd += [f"--{k}", v if isinstance(v, str) else json.dumps(v)]
+            # --name=value, so a value can never be read as another flag.
+            cmd.append(f"--{k}={v if isinstance(v, str) else json.dumps(v)}")
         p = subprocess.run(cmd, capture_output=True, text=True)
         if p.returncode != 0:
             m = re.search(r"Error\(Contract, #(\d+)\)", p.stderr)
@@ -136,6 +157,9 @@ class Afterhours:
         }
 
     def quote(self, amount: str, hours: float) -> dict:
+        hours = float(hours)
+        if not 0 < hours <= 24 * 366:
+            raise ValueError("hours must be between 0 and 8784")
         until = int(time.time() + hours * 3600)
         fee = self.view("quote", amount=str(to_units(amount)), until=str(until))
         return {"amount_usdc": amount, "hours": hours, "fee_usdc": to_human(fee)}
@@ -168,8 +192,8 @@ class Afterhours:
 
     def draw(self, line_id: int, amount: str, payee: str, drawer: str | None = None) -> dict:
         source = drawer or os.environ.get("AFTERHOURS_DRAWER") or self.alias("drawer")
-        advance, tx = self.send("draw", source, line_id=str(line_id),
-                                amount=str(to_units(amount)), payee=payee)
+        advance, tx = self.send("draw", source, line_id=str(int(line_id)),
+                                amount=str(to_units(amount)), payee=check_address(payee))
         return {"drew_usdc": amount, "to": payee, "advance": int(advance),
                 "tx": tx, "explorer": self.explorer(tx)}
 
@@ -177,7 +201,7 @@ class Afterhours:
         source = payer or os.environ.get("AFTERHOURS_PAYER") or self.alias("holder")
         address = subprocess.run([self.stellar, "keys", "address", source],
                                  capture_output=True, text=True, check=True).stdout.strip()
-        paid, tx = self.send("repay", source, payer=address, id=str(advance_id),
+        paid, tx = self.send("repay", source, payer=address, id=str(int(advance_id)),
                              amount=str(to_units(amount)))
         return {"paid_usdc": to_human(paid), "advance": advance_id, "tx": tx,
                 "explorer": self.explorer(tx)}

@@ -76,6 +76,7 @@ pub enum Error {
     GuardianRequired = 32,
     GuardianAlreadySet = 33,
     NoGuardian = 34,
+    NavAboveCeiling = 35,
 }
 
 #[contracttype]
@@ -103,6 +104,9 @@ pub struct Config {
     /// Advances mature this long before their window's cutoff.
     pub grace_secs: u64,
     pub nav_floor: i128,
+    /// Highest NAV the pool will lend against. A money-market fund's NAV
+    /// barely moves, so a price above this is treated as a bad attestation.
+    pub nav_ceiling: i128,
     pub nav_age_weekday: u64,
     pub nav_age_weekend: u64,
     pub borrower_cap_bps: i128,
@@ -265,14 +269,15 @@ enum Key {
     NextAdvance,
     /// Total pledge units across all active advances.
     PledgeUnits,
-    /// Fund shares held for holders whose wallets were frozen when owed.
-    UnclaimedTotal,
     /// Fund shares the pool's books say it holds (pledged + unclaimed).
     BookShares,
     Window(u64),
     Advance(u64),
     LpUnits(u64, Address),
     Borrowed(u64, Address),
+    /// Pledge units kept for a holder whose wallet was frozen when shares
+    /// were due. They stay in the index, so dividends and clawbacks reach
+    /// them pro rata like every other share in the pool.
     Unclaimed(Address),
     NextLine,
     Line(u64),
@@ -472,6 +477,7 @@ impl Afterhours {
             && cfg.rate_bps > 0
             && cfg.rate_bps <= BPS
             && cfg.nav_floor > 0
+            && cfg.nav_ceiling >= cfg.nav_floor
             && cfg.borrower_cap_bps > 0
             && cfg.borrower_cap_bps <= BPS
             && cfg.min_deposit > 0
@@ -490,7 +496,6 @@ impl Afterhours {
         s.set(&Key::Paused, &false);
         s.set(&Key::NextAdvance, &1u64);
         s.set(&Key::PledgeUnits, &0i128);
-        s.set(&Key::UnclaimedTotal, &0i128);
         s.set(&Key::BookShares, &0i128);
         s.set(&Key::NextLine, &1u64);
         s.set(&Key::Reserve, &0i128);
@@ -761,7 +766,10 @@ impl Afterhours {
         // Normally the window's own cutoff; if nobody called mature() before
         // it, the redemption settles a cutoff later and fees run until then.
         let settles_at = agent.next_settlement(&now);
-        let nav = fresh_nav(&env, &cfg, now)?;
+        // Without a usable price (signers silent, or a price outside the
+        // floor/ceiling band) the pool redeems the whole pledge rather than
+        // wait: settlement refunds anything above the debt in USDC.
+        let nav = fresh_nav(&env, &cfg, now).ok();
         let mut w = existing_window(&env, a.window)?;
         checkpoint(&cfg, &mut a, &mut w, now)?;
 
@@ -773,14 +781,44 @@ impl Afterhours {
         absorb_dividends(&env, &cfg);
         let fund = TokenClient::new(&env, &cfg.fund);
         let entitlement = units_to_shares(&env, &fund, a.units)?;
-        let buffered_nav = mul_div_floor(nav, BPS - cfg.haircut_bps, BPS)?;
-        let needed = mul_div_ceil(owed, SCALE, buffered_nav)?.min(entitlement);
+        let needed = match nav {
+            Some(nav) => {
+                let buffered_nav = mul_div_floor(nav, BPS - cfg.haircut_bps, BPS)?;
+                mul_div_ceil(owed, SCALE, buffered_nav)?.min(entitlement)
+            }
+            None => entitlement,
+        };
         let rest = entitlement - needed;
 
         let total_units: i128 = env.storage().instance().get(&Key::PledgeUnits).unwrap();
         env.storage()
             .instance()
             .set(&Key::PledgeUnits, &sub(total_units, a.units)?);
+
+        w.principal_out = sub(w.principal_out, a.principal)?;
+        w.principal_time = sub(w.principal_time, a.principal * now as i128)?;
+        w.fee_due = sub(w.fee_due, a.fee_due)?;
+        w.pledged_units = sub(w.pledged_units, a.units)?;
+        a.owed_at_settlement = owed;
+        a.redeemed_shares = needed;
+
+        if needed == 0 {
+            // Nothing left to redeem (the issuer clawed the pledge back):
+            // close the advance now so the window isn't locked forever.
+            w.pending = add(w.pending, owed)?;
+            let credited = credit_settlement(&env, &mut w, &a, id, 0)?;
+            save_window(&env, &w);
+            a.status = AdvanceStatus::Settled;
+            save_advance(&env, id, &a);
+            RedeemSettled {
+                id,
+                received: 0,
+                credited,
+                refunded: 0,
+            }
+            .publish(&env);
+            return Ok(0);
+        }
 
         let pool = env.current_contract_address();
         env.authorize_as_current_contract(vec![
@@ -798,17 +836,11 @@ impl Afterhours {
         book_add(&env, -needed)?;
         let returned = give_shares(&env, &cfg, &a.holder, rest)?;
 
-        w.principal_out = sub(w.principal_out, a.principal)?;
-        w.principal_time = sub(w.principal_time, a.principal * now as i128)?;
-        w.fee_due = sub(w.fee_due, a.fee_due)?;
         w.pending = add(w.pending, owed)?;
-        w.pledged_units = sub(w.pledged_units, a.units)?;
         save_window(&env, &w);
 
         a.status = AdvanceStatus::Redeeming;
         a.ticket = ticket;
-        a.owed_at_settlement = owed;
-        a.redeemed_shares = needed;
         save_advance(&env, id, &a);
         RedeemFiled {
             id,
@@ -835,31 +867,8 @@ impl Afterhours {
         }
         let mut w = existing_window(&env, a.window)?;
         let received = t.paid;
-        let credited = received.min(a.owed_at_settlement);
+        let credited = credit_settlement(&env, &mut w, &a, id, received)?;
         let refunded = received - credited;
-        w.pending = sub(w.pending, a.owed_at_settlement)?;
-        w.cash = add(w.cash, credited)?;
-        if credited < a.owed_at_settlement {
-            // The first-loss reserve absorbs what it can before lenders do.
-            let short = a.owed_at_settlement - credited;
-            let reserve: i128 = env.storage().instance().get(&Key::Reserve).unwrap_or(0);
-            let covered = short.min(reserve);
-            env.storage()
-                .instance()
-                .set(&Key::Reserve, &(reserve - covered));
-            w.cash = add(w.cash, covered)?;
-            let loss = short - covered;
-            w.loss = add(w.loss, loss)?;
-            Shortfall {
-                window: a.window,
-                id,
-                amount: short,
-                covered,
-                loss,
-            }
-            .publish(&env);
-        }
-        w.open -= 1;
         save_window(&env, &w);
         if refunded > 0 {
             TokenClient::new(&env, &cfg.usdc).transfer(
@@ -932,25 +941,15 @@ impl Afterhours {
         holder.require_auth();
         let cfg = config(&env);
         let key = Key::Unclaimed(holder.clone());
-        let amount: i128 = env.storage().persistent().get(&key).unwrap_or(0);
-        if amount == 0 {
+        let units: i128 = env.storage().persistent().get(&key).unwrap_or(0);
+        if units == 0 {
             return Err(Error::NothingToClaim);
         }
         if !fund_authorized(&env, &cfg, &holder) {
             return Err(Error::NotAuthorizedHolder);
         }
         env.storage().persistent().remove(&key);
-        let total: i128 = env.storage().instance().get(&Key::UnclaimedTotal).unwrap();
-        env.storage()
-            .instance()
-            .set(&Key::UnclaimedTotal, &sub(total, amount)?);
-        TokenClient::new(&env, &cfg.fund).transfer(
-            &env.current_contract_address(),
-            &holder,
-            &amount,
-        );
-        book_add(&env, -amount)?;
-        Ok(amount)
+        release_units(&env, &cfg, units, &holder)
     }
 
     // ---- Standby lines ----
@@ -1186,7 +1185,7 @@ impl Afterhours {
     /// then on only an ML-DSA-65 signature by that key can add payees, so
     /// no classical key, not even the holder's own, can add a destination.
     pub fn set_guardian(env: Env, line_id: u64, public_key: BytesN<1952>) -> Result<(), Error> {
-        let line = load_line(&env, line_id)?;
+        let mut line = load_line(&env, line_id)?;
         line.holder.require_auth();
         if !line.open {
             return Err(Error::LineClosed);
@@ -1203,6 +1202,13 @@ impl Afterhours {
             },
         );
         bump_persistent(&env, &key);
+        // A payee proposed with the classical key but not yet effective is
+        // cancelled: from now on only the guardian adds destinations.
+        promote_pending(&mut line, env.ledger().timestamp());
+        if !line.pending.is_empty() {
+            line.pending = Vec::new(&env);
+            save_line(&env, line_id, &line);
+        }
         GuardianSet { id: line_id }.publish(&env);
         Ok(())
     }
@@ -1469,11 +1475,15 @@ impl Afterhours {
             .unwrap_or(0)
     }
 
-    pub fn unclaimed(env: Env, holder: Address) -> i128 {
-        env.storage()
+    /// Fund shares waiting for a holder whose wallet was frozen.
+    pub fn unclaimed(env: Env, holder: Address) -> Result<i128, Error> {
+        let cfg = config(&env);
+        let units: i128 = env
+            .storage()
             .persistent()
             .get(&Key::Unclaimed(holder))
-            .unwrap_or(0)
+            .unwrap_or(0);
+        units_to_shares(&env, &TokenClient::new(&env, &cfg.fund), units)
     }
 
     pub fn book_shares(env: Env) -> i128 {
@@ -1556,6 +1566,9 @@ fn fresh_nav(env: &Env, cfg: &Config, now: u64) -> Result<i128, Error> {
     if nav.price < cfg.nav_floor {
         return Err(Error::NavBelowFloor);
     }
+    if nav.price > cfg.nav_ceiling {
+        return Err(Error::NavAboveCeiling);
+    }
     Ok(nav.price)
 }
 
@@ -1632,6 +1645,42 @@ fn window_value(cfg: &Config, w: &Window, now: u64) -> Result<i128, Error> {
     )
 }
 
+/// Book a finished redemption against its window: credit up to what was
+/// owed, let the first-loss reserve cover any shortfall before lenders do,
+/// and close the advance in the window's count. Returns USDC credited.
+fn credit_settlement(
+    env: &Env,
+    w: &mut Window,
+    a: &Advance,
+    id: u64,
+    received: i128,
+) -> Result<i128, Error> {
+    let credited = received.min(a.owed_at_settlement);
+    w.pending = sub(w.pending, a.owed_at_settlement)?;
+    w.cash = add(w.cash, credited)?;
+    if credited < a.owed_at_settlement {
+        let short = a.owed_at_settlement - credited;
+        let reserve: i128 = env.storage().instance().get(&Key::Reserve).unwrap_or(0);
+        let covered = short.min(reserve);
+        env.storage()
+            .instance()
+            .set(&Key::Reserve, &(reserve - covered));
+        w.cash = add(w.cash, covered)?;
+        let loss = short - covered;
+        w.loss = add(w.loss, loss)?;
+        Shortfall {
+            window: a.window,
+            id,
+            amount: short,
+            covered,
+            loss,
+        }
+        .publish(env);
+    }
+    w.open -= 1;
+    Ok(credited)
+}
+
 /// Move accrued fee into `fee_due` and reset the checkpoint to `now`.
 fn checkpoint(cfg: &Config, a: &mut Advance, w: &mut Window, now: u64) -> Result<(), Error> {
     let secs = now - a.checkpoint;
@@ -1646,11 +1695,10 @@ fn checkpoint(cfg: &Config, a: &mut Advance, w: &mut Window, now: u64) -> Result
     Ok(())
 }
 
-/// Fund shares in the pool that back pledge units (excludes shares held for
-/// frozen holders).
+/// Fund shares in the pool. Every one of them backs pledge units: pledges,
+/// open lines and shares kept for frozen holders.
 fn pledged_balance(env: &Env, fund: &TokenClient) -> Result<i128, Error> {
-    let unclaimed: i128 = env.storage().instance().get(&Key::UnclaimedTotal).unwrap();
-    Ok(sub(fund.balance(&env.current_contract_address()), unclaimed)?.max(0))
+    Ok(fund.balance(&env.current_contract_address()).max(0))
 }
 
 fn units_to_shares(env: &Env, fund: &TokenClient, units: i128) -> Result<i128, Error> {
@@ -1770,38 +1818,57 @@ fn book_add(env: &Env, delta: i128) -> Result<(), Error> {
     Ok(())
 }
 
-/// Burn pledge units and hand the corresponding shares to the holder.
+/// Hand the shares behind `units` to the holder, burning the units. If the
+/// holder's wallet is frozen, the units are kept for them instead (see
+/// `claim_shares`). Returns the shares sent or set aside.
 fn release_units(env: &Env, cfg: &Config, units: i128, holder: &Address) -> Result<i128, Error> {
     absorb_dividends(env, cfg);
     let fund = TokenClient::new(env, &cfg.fund);
     let shares = units_to_shares(env, &fund, units)?;
+    if !fund_authorized(env, cfg, holder) {
+        keep_for(env, holder, units)?;
+        return Ok(shares);
+    }
     let total: i128 = env.storage().instance().get(&Key::PledgeUnits).unwrap();
     env.storage()
         .instance()
         .set(&Key::PledgeUnits, &sub(total, units)?);
-    give_shares(env, cfg, holder, shares)
+    if shares > 0 {
+        fund.transfer(&env.current_contract_address(), holder, &shares);
+        book_add(env, -shares)?;
+    }
+    Ok(shares)
 }
 
-/// Send shares to the holder, or hold them as claimable if the holder's
-/// wallet is frozen. Returns shares sent or set aside.
+/// Send `shares` that sit in the pool but back no units (their units were
+/// just burned) to the holder; if the holder is frozen, mint units for them
+/// and keep those. Returns the shares sent or set aside.
 fn give_shares(env: &Env, cfg: &Config, holder: &Address, shares: i128) -> Result<i128, Error> {
     if shares <= 0 {
         return Ok(0);
     }
+    let fund = TokenClient::new(env, &cfg.fund);
     if fund_authorized(env, cfg, holder) {
-        TokenClient::new(env, &cfg.fund).transfer(&env.current_contract_address(), holder, &shares);
+        fund.transfer(&env.current_contract_address(), holder, &shares);
         book_add(env, -shares)?;
-    } else {
-        let key = Key::Unclaimed(holder.clone());
-        let held: i128 = env.storage().persistent().get(&key).unwrap_or(0);
-        env.storage().persistent().set(&key, &add(held, shares)?);
-        bump_persistent(env, &key);
-        let total: i128 = env.storage().instance().get(&Key::UnclaimedTotal).unwrap();
-        env.storage()
-            .instance()
-            .set(&Key::UnclaimedTotal, &add(total, shares)?);
+        return Ok(shares);
     }
+    let backed = sub(pledged_balance(env, &fund)?, shares)?;
+    let total: i128 = env.storage().instance().get(&Key::PledgeUnits).unwrap();
+    let units = mul_div_floor(shares, total + VIRTUAL_UNITS, backed + 1)?;
+    env.storage()
+        .instance()
+        .set(&Key::PledgeUnits, &add(total, units)?);
+    keep_for(env, holder, units)?;
     Ok(shares)
+}
+
+fn keep_for(env: &Env, holder: &Address, units: i128) -> Result<(), Error> {
+    let key = Key::Unclaimed(holder.clone());
+    let held: i128 = env.storage().persistent().get(&key).unwrap_or(0);
+    env.storage().persistent().set(&key, &add(held, units)?);
+    bump_persistent(env, &key);
+    Ok(())
 }
 
 #[cfg(test)]
