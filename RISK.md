@@ -9,6 +9,8 @@
 | Pool admin | Pause and unpause new deposits, advances, lines and draws on lines | Move any funds, change any parameter, block repayment, maturity, settlement, withdrawal or claims |
 | NAV signers (2 of 3) | Publish a price for the fund | Publish a stale, replayed, out-of-order or future-dated price, or a price for another attestor or asset. A price outside the pool's band ($0.995 to $1.05) is ignored for lending |
 | Fund issuer / transfer agent | Approve or freeze wallets (including the pool), claw back shares, settle redemptions | Be prevented by the pool: these are the issuer's legal controls. The pool detects them (`sync`) and pauses |
+| Testnet faucet (mock transfer agent only) | Approve any wallet that signs for itself, once, and send it 1,000 test shares and 2,000 test USDC a day | Re-approve a wallet the issuer froze, claim for another wallet, or touch the pool. A real transfer agent has no such function |
+| Testnet price keeper (GitHub Actions) | Re-sign the fixed testnet price twice a day with the testnet signer keys, kept as a repository secret | Publish outside the pool's band and still back lending |
 
 All pool parameters are fixed at deployment. There is no upgrade function.
 
@@ -49,7 +51,7 @@ All pool parameters are fixed at deployment. There is no upgrade function.
 - Without a usable price at maturity, the holder gets USDC back for the excess instead of shares.
 - Stellar testnet is reset a few times a year (none left in 2026; 2027 dates are announced at least two weeks ahead). `deploy.sh` and `demo.sh` recreate everything in about 20 minutes.
 
-- Real redemptions of funds like BENJI need the issuer's transfer agent; here a mock contract plays that role.
+- Real redemptions of funds like BENJI need the issuer's transfer agent; here a mock contract plays that role, with a testnet-only faucet so anyone can try the product from a browser wallet.
 - If nobody calls `mature` before a cutoff, the redemption settles one cutoff later and lenders wait longer (fees keep running).
 - The pool's own wallet must be approved by the fund issuer; the issuer can freeze it at any time.
 - Legal and regulatory review is the responsibility of whoever operates a real deployment.

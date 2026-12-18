@@ -13,6 +13,7 @@ Afterhours lets holders of permissioned money-market fund shares on Stellar borr
 Everything in the video runs on Stellar testnet with a mock fund and transfer agent. The BENJI figures are read from mainnet Horizon.
 
 Live site: https://phoenix-2203.github.io/afterhours/
+Try it from your wallet: https://phoenix-2203.github.io/afterhours/app/#try
 Live pool: https://phoenix-2203.github.io/afterhours/app/
 Code: https://github.com/phoenix-2203/afterhours
 

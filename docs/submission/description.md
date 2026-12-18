@@ -10,7 +10,7 @@ Afterhours
 
 ## Short description (under 256 characters)
 
-Pledge tokenized money-market fund shares on Stellar and get USDC in seconds, any hour, keeping the yield. Miss the deadline and the fund redeems only what you owe. Live on testnet with 124 tests and 38 verified transactions.
+Pledge tokenized money-market fund shares on Stellar and get USDC in seconds, any hour, keeping the yield. Miss the deadline and the fund redeems only what you owe. Live on testnet; try it from your own wallet. 129 tests, 45 verified transactions.
 
 ## Description
 
@@ -20,7 +20,7 @@ Pledge tokenized money-market fund shares on Stellar and get USDC in seconds, an
 
 **Who it's for.** Trading desks and crypto treasuries holding tokenized T-bill funds, AI agents with a spending budget, USDC lenders who want short dated yield, and fund issuers who want 24/7 liquidity without changing how redemptions settle.
 
-**What runs.** Three Soroban contracts on testnet, built and attested by GitHub Actions (release v0.1.1, byte-for-byte on-chain); 124 tests including two randomised fuzzers (one with a hostile issuer and oracle); a full weekend story, an AI agent over MCP and a post-quantum guardian scene, all on testnet with every transaction linked; a Stellar CLI plugin and an MCP server; a website that reads mainnet BENJI and the live pool straight from the chain. One command (`./scripts/verify.sh`) re-checks it all.
+**What runs.** Three Soroban contracts on testnet, built and attested by GitHub Actions (release v0.1.2, byte-for-byte on-chain); 129 tests including two randomised fuzzers (one with a hostile issuer and oracle); a full weekend story, an AI agent over MCP and a post-quantum guardian scene, all on testnet with every transaction linked; a Stellar CLI plugin and an MCP server; a website that reads mainnet BENJI and the live pool straight from the chain, with a Try it page where anyone can run the whole loop from the Varial wallet (formerly Freighter): a test faucet approves the wallet as a fund holder, then lend, open a standby line, draw, repay and withdraw. One command (`./scripts/verify.sh`) re-checks it all.
 
 **What is mocked.** On testnet the fund token, USDC, the transfer agent and the NAV signers are test stand-ins, clearly labelled (the organizers confirmed this is acceptable). Not audited.
 
@@ -28,8 +28,9 @@ Pledge tokenized money-market fund shares on Stellar and get USDC in seconds, an
 
 - Repository: https://github.com/phoenix-2203/afterhours
 - Live site: https://phoenix-2203.github.io/afterhours/
+- Try it from your wallet (testnet): https://phoenix-2203.github.io/afterhours/app/#try
 - Claims and evidence: https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md
-- Pool contract (testnet): https://stellar.expert/explorer/testnet/contract/CDT6OBZIB6E4BRX7FII22PVEN63TINLJKEEZUZIENTTRKTUCRBLR2CDL
+- Pool contract (testnet): https://stellar.expert/explorer/testnet/contract/CC2PJQEVT4QDNKD5A2U7TLKPGJFMMNKKGKY7BQJWG4SY5LUFIZ45SUV4
 - Demo video: [link to add]
 
 ## Images
