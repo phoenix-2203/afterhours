@@ -1,0 +1,37 @@
+name: nav-keeper
+
+# Testnet price keeper. The pool refuses to lend on a fund price older than
+# 26 hours (74 over a weekend), so this signs and publishes the testnet NAV
+# twice a day. Needs the NAV_SIGNER_SEEDS repository secret (the JSON in
+# deployments/testnet.signers.secret). Fees come from a fresh Friendbot
+# account on each run; no funded key is stored.
+on:
+  schedule:
+    - cron: "17 5,17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nav-keeper
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install stellar-sdk==17.0.2 pynacl
+      - name: Sign and publish the testnet NAV
+        env:
+          NAV_SIGNER_SEEDS: ${{ secrets.NAV_SIGNER_SEEDS }}
+        run: |
+          if [ -z "$NAV_SIGNER_SEEDS" ]; then
+            echo "::error::Add the NAV_SIGNER_SEEDS repository secret (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          python3 scripts/nav_keeper.py
