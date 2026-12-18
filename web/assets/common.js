@@ -10,7 +10,7 @@
   function applyMark() {
     const dark = document.documentElement.dataset.theme === "dark";
     document.querySelectorAll("img[data-mark]").forEach((img) => {
-      img.src = BASE + (dark ? "assets/mark-on-dark.svg" : "assets/mark.svg");
+      img.src = BASE + (dark ? "assets/wordmark-dark.svg" : "assets/wordmark-light.svg");
     });
   }
   function toggleTheme() {
