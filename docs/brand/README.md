@@ -15,16 +15,22 @@
 | `cover-1200x630.png` | Link previews (wired into the site's `og:image`) |
 | `cover-1920x1080.png` | DoraHacks project cover |
 
-## Colours
+## Colours ("Night desk")
+
+Calm and global: warm neutrals and one honey-gold accent, used sparingly.
 
 | Name | Light | Dark |
 | --- | --- | --- |
-| Paper | `#F5EFE3` | `#0D1020` |
-| Ink | `#15161C` | `#EFE8DA` |
-| Amber (fund, action) | `#B85600` text, `#E8710A` fills | `#FF9A3D` |
-| Cobalt (USDC) | `#2340C4` | `#8DA4FF` |
-| Good / bad | `#1B7F46` / `#B3261E` | `#4CC38A` / `#FF7A70` |
+| Canvas | `#F7F6F2` | `#09090B` |
+| Card | `#FFFFFF` | `#131316` |
+| Ink | `#121316` | `#F2F0EB` |
+| Secondary text | `#62656D` | `#8D8C93` |
+| Gold (the lit pane, live state, the fund side) | `#9A5B13` text, `#D9A04A` fills | `#E6B866` |
+| USDC | `#2775CA` | `#6AA6EC` |
+| Good / bad (outcomes only) | `#0F7A55` / `#B4302C` | `#46C997` / `#FF7A72` |
+
+The main button is ink in light mode and a gold gradient in dark mode.
 
 ## Type
 
-Fraunces 600 (headlines, one italic accent word), Inter Tight (body), JetBrains Mono (numbers, code). All self-hosted from Fontsource under the SIL Open Font License (see `web/assets/fonts/`).
+Geist (headlines at weight 400, body) and Geist Mono (numbers, code), self-hosted from Fontsource under the SIL Open Font License (see `web/assets/fonts/`). Wordmarks are Geist 500 converted to outlines.
