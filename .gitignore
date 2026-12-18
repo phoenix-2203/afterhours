@@ -9,3 +9,5 @@ deployments/*.local.json
 .DS_Store
 test_snapshots/
 deployments/wasm-*/*.wasm
+__pycache__/
+*.pyc
