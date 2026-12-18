@@ -8,16 +8,17 @@ RPC="${RPC:-https://soroban-testnet.stellar.org}"
 DEMO="deployments/$NETWORK.demo.json"
 AGENT="deployments/$NETWORK.agent.json"
 PQ="deployments/$NETWORK.pq.json"
+TRY="deployments/$NETWORK.try.json"
 
 echo "== Unit tests"
 cargo test --workspace --quiet 2>&1 | grep -E "^test result" | awk '{p+=$4; f+=$6} END {printf "   %d passed, %d failed\n", p, f; if (f>0) exit 1}'
 
 echo "== On-chain transactions ($NETWORK, via $RPC)"
-python3 - "$DEMO" "$RPC" "$AGENT" "$PQ" <<'PY'
+python3 - "$DEMO" "$RPC" "$AGENT" "$PQ" "$TRY" <<'PY'
 import json, sys, urllib.request
 
 import os
-demo, rpc, agent, pq = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+demo, rpc, agent, pq, tri = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
 steps = json.load(open(demo))["steps"]
 if os.path.exists(agent):
     a = json.load(open(agent))
@@ -30,6 +31,8 @@ if os.path.exists(agent):
             steps.append({"step": "agent (MCP): draw to unapproved payee", "rejected": r["error"]})
 if os.path.exists(pq):
     steps += [dict(x, step="post-quantum: " + x["step"]) for x in json.load(open(pq))["steps"]]
+if os.path.exists(tri):
+    steps += [dict(x, step="try it (browser wallet): " + x["step"]) for x in json.load(open(tri))["steps"]]
 bad = 0
 for s in steps:
     if "rejected" in s:

@@ -1,0 +1,34 @@
+{
+  "note": "The Try it page driven end to end on testnet by Playwright; a throwaway key stood in for the wallet extension.",
+  "wallet": "GAUFMDBTNZPD2355UFVTGA675YTSVSY6RXL5EVUWNVI3HD4O3Y4IGOEX",
+  "steps": [
+    {
+      "step": "add trustlines for the test assets",
+      "tx": "07be828f5bf08ea3d5a4ac5e71dc2e6a95e79744d5cab2fa4b4c165065286673"
+    },
+    {
+      "step": "claim test assets from the faucet",
+      "tx": "8653665ca3812f3a6712a071fa7bdc0d6ed783d00fda50adce7cfa786eca09d2"
+    },
+    {
+      "step": "lend 1,000.00 TUSDC into the window ending 13:50 UTC",
+      "tx": "076c84efb25bef72025ee6012602ba54f6dac1b81f037a4c70751960d2326d65"
+    },
+    {
+      "step": "open a standby line of 250.00 TUSDC",
+      "tx": "011ce82f543e3c79335ad97fb28d59dc9e72c24115afed146c8d228a64f52457"
+    },
+    {
+      "step": "draw 250.00 TUSDC from line #5",
+      "tx": "f63d22111778f3716c99a9fa693b2b0c6144129a945ebe382654a596993cf2a6"
+    },
+    {
+      "step": "repay advance #6",
+      "tx": "42fbd0282544c5b70c3aa59d89b17b3a346aee364134e6cbb9fea643df6ce17e"
+    },
+    {
+      "step": "withdraw from the window that ended 13:50 UTC",
+      "tx": "b119478cf52cf421edf16daf50a69e69c19e9c16bbcee35d6038e72d4ee29c94"
+    }
+  ]
+}

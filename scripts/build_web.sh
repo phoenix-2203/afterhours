@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 NETWORK="${NETWORK:-testnet}"
 mkdir -p web/data
-for f in "$NETWORK.json" "$NETWORK.demo.json" "$NETWORK.agent.json" "$NETWORK.pq.json" mainnet-proof.json; do
+for f in "$NETWORK.json" "$NETWORK.demo.json" "$NETWORK.agent.json" "$NETWORK.pq.json" "$NETWORK.try.json" mainnet-proof.json; do
   [ -f "deployments/$f" ] && cp "deployments/$f" web/data/
 done
 python3 - "$NETWORK" <<'PY'
@@ -22,7 +22,7 @@ def rpc_status(h):
 tests = sum(len(re.findall(r"#\[test\]", open(f).read()))
             for f in glob.glob("contracts/**/*.rs", recursive=True))
 ok = total = 0
-for name in ("demo", "agent", "pq"):
+for name in ("demo", "agent", "pq", "try"):
     p = f"deployments/{net}.{name}.json"
     if not os.path.exists(p):
         continue

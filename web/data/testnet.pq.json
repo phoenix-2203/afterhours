@@ -2,38 +2,38 @@
   "steps": [
     {
       "step": "mint TUSDC to holder",
-      "tx": "8de6e6d36366d0e3eea6181a6a1937ec28c5443f76b7d74d6da4534c523e18c3",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/8de6e6d36366d0e3eea6181a6a1937ec28c5443f76b7d74d6da4534c523e18c3",
+      "tx": "fffe81a894376d75aa5769f8d24c03249fcd2eaac5cb3b4679c492e6311617af",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fffe81a894376d75aa5769f8d24c03249fcd2eaac5cb3b4679c492e6311617af",
       "result": null
     },
     {
       "step": "mint TUSDC to lender",
-      "tx": "bbd15d2482ebe83e5c29c5403dfa8f02ffe2f7d7a3853edbb9a8e69e1617c663",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/bbd15d2482ebe83e5c29c5403dfa8f02ffe2f7d7a3853edbb9a8e69e1617c663",
+      "tx": "f59bdd36465c423c430b26c25b09d17d9b720fc4201c7dc10856034439763abf",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f59bdd36465c423c430b26c25b09d17d9b720fc4201c7dc10856034439763abf",
       "result": null
     },
     {
       "step": "holder buys 2,000 TMMF",
-      "tx": "24ec6a07f0a3d384523f663b7deab9057f7a9e60472ce6234a9514fd5c0b6fe6",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/24ec6a07f0a3d384523f663b7deab9057f7a9e60472ce6234a9514fd5c0b6fe6",
+      "tx": "aa1352e201a08057f213649093504fe63d964014226563087f432176ccf4f384",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/aa1352e201a08057f213649093504fe63d964014226563087f432176ccf4f384",
       "result": "20000000000"
     },
     {
       "step": "lender commits 5,000",
-      "tx": "dad2cb3e0022b5c988b2a2ece52f8464250a2f0daf7b5a7b8e93f99e637eccff",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/dad2cb3e0022b5c988b2a2ece52f8464250a2f0daf7b5a7b8e93f99e637eccff",
-      "result": "49999988244002"
+      "tx": "116ba95110f958f4ecebc5f6f9acaf65bd5ca915ec2b0d1253cced4d988c1a14",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/116ba95110f958f4ecebc5f6f9acaf65bd5ca915ec2b0d1253cced4d988c1a14",
+      "result": "49999988247002"
     },
     {
       "step": "open standby line",
-      "tx": "c4c3a71d13624c8831fc461202cced56a16991a87ce2d915ec9b1f25d4efd9b7",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/c4c3a71d13624c8831fc461202cced56a16991a87ce2d915ec9b1f25d4efd9b7",
+      "tx": "219ebda6c729c340f7b16204461d44707a8938d58009bd604166a4f2bc16ef3f",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/219ebda6c729c340f7b16204461d44707a8938d58009bd604166a4f2bc16ef3f",
       "result": 3
     },
     {
       "step": "holder attaches ML-DSA-65 guardian",
-      "tx": "bb4c5d40bf31174c17a6480ed7d00f73865c9b62925d031f4c6c3fe7d9970f71",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/bb4c5d40bf31174c17a6480ed7d00f73865c9b62925d031f4c6c3fe7d9970f71",
+      "tx": "dfe5432f6400dc60a4faaf4a13bf3c0bee1d12ec51c0892e4c8881838ea28604",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dfe5432f6400dc60a4faaf4a13bf3c0bee1d12ec51c0892e4c8881838ea28604",
       "result": null
     },
     {
@@ -46,26 +46,26 @@
     },
     {
       "step": "guardian-signed payee added (submitted by another account)",
-      "tx": "956253ae2da71e81ccea9abb4b4d05e9cd05c9c221cf76b6e5ebca3fc9ce6810",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/956253ae2da71e81ccea9abb4b4d05e9cd05c9c221cf76b6e5ebca3fc9ce6810",
+      "tx": "6d3c2beea6f48232645cfc631f8beb36643993b6d01c8822aa88aa7f7b790fda",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6d3c2beea6f48232645cfc631f8beb36643993b6d01c8822aa88aa7f7b790fda",
       "result": 1
     },
     {
       "step": "agent draws to the new payee at once",
-      "tx": "6115fd8dc1b5a7fc08c169f08cd25a8a9ca3f93ec20fe1e0aab583aafb653b5b",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/6115fd8dc1b5a7fc08c169f08cd25a8a9ca3f93ec20fe1e0aab583aafb653b5b",
+      "tx": "26374aad8506b2227f4f84f47738af768d7dd3210f75ed0abdd92d56f806df8b",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/26374aad8506b2227f4f84f47738af768d7dd3210f75ed0abdd92d56f806df8b",
       "result": 4
     },
     {
       "step": "holder repays",
-      "tx": "be79156680937343d54c238c18aba4d18e9aab74af2886224a9204ec4a447165",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/be79156680937343d54c238c18aba4d18e9aab74af2886224a9204ec4a447165",
+      "tx": "6550b35fdfa429736621c46eb5a141a755b938e06375bb88e5327a1fbe3f41d0",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6550b35fdfa429736621c46eb5a141a755b938e06375bb88e5327a1fbe3f41d0",
       "result": "1000004567"
     },
     {
       "step": "holder closes the line",
-      "tx": "328c2b81554118d54d2d7d920a9b5d78021d4bb473558f206f3babeaf2205ca5",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/328c2b81554118d54d2d7d920a9b5d78021d4bb473558f206f3babeaf2205ca5",
+      "tx": "9b867eb73b9c62383d2589413993ccdaa8f89fa99d14db8fa26f675aab120b01",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9b867eb73b9c62383d2589413993ccdaa8f89fa99d14db8fa26f675aab120b01",
       "result": "0"
     }
   ],

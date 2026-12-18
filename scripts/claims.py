@@ -23,6 +23,7 @@ dep = load(f"{NET}.json")
 demo = load(f"{NET}.demo.json")
 agent = load(f"{NET}.agent.json")
 pq = load(f"{NET}.pq.json")
+tri = load(f"{NET}.try.json")
 main = load("mainnet-proof.json")
 c = dep["contracts"]
 tests = {m.group(1) for f in ROOT.glob("contracts/**/*.rs")
@@ -165,6 +166,26 @@ if pq:
     ]:
         w(f"| {claim} | {tcell(ts)} | {tx_link(ps, pat) if pat else 'unit test'} |")
 
+if tri:
+    ts_ = tri["steps"]
+    w("\n## Try it from a browser wallet\n")
+    w("The [Try it page](https://phoenix-2203.github.io/afterhours/app/#try) run end to end on testnet: the real page, driven by "
+      "Playwright, with a throwaway testnet key standing in for the wallet extension (`deployments/" + NET + ".try.json`).\n")
+    w("| Claim | Tests | Testnet evidence |")
+    w("| --- | --- | --- |")
+    for claim, tl, pat in [
+        ("A fresh wallet adds trustlines for the two test assets", [], r"trustlines"),
+        ("The test faucet approves the wallet as a fund holder and sends 1,000 test shares and 2,000 test USDC, once a day, signed by the wallet itself; it never unfreezes a wallet the issuer froze",
+         ["faucet_approves_wallet_and_sends_test_assets", "faucet_once_per_wallet_per_day", "faucet_does_not_unfreeze_a_frozen_wallet", "faucet_stops_when_float_runs_out"], r"faucet"),
+        ("The wallet lends into the coming window", ["faucet_wallet_can_lend_borrow_repay_and_withdraw_alone"], r"^lend"),
+        ("It opens a standby line against its shares, paying the commitment fee", ["faucet_wallet_can_lend_borrow_repay_and_withdraw_alone"], r"standby line"),
+        ("It draws, then repays; every share comes back", ["faucet_wallet_can_lend_borrow_repay_and_withdraw_alone"], r"^draw"),
+        ("Repaid in full, excess refunded", ["repay_signs_exact_amount_and_refunds_excess"], r"^repay"),
+        ("After the cutoff it withdraws as the lender", ["faucet_wallet_can_lend_borrow_repay_and_withdraw_alone"], r"^withdraw"),
+    ]:
+        ev = next((f"[`{x['tx'][:8]}…`](https://stellar.expert/explorer/{NET}/tx/{x['tx']})" for x in ts_ if re.search(pat, x["step"])), "—")
+        w(f"| {claim} | {tcell(tl) if tl else 'on chain'} | {ev} |")
+
 if agent:
     w("\n## Agent access (MCP server and Stellar CLI plugin)\n")
     w("Run by `./scripts/agent_demo.py`, which talks to `agent/mcp_server.py` over MCP exactly as an AI agent would.\n")
@@ -198,6 +219,8 @@ w("## What is mocked\n")
 w("On testnet, TMMF (the fund share) and TUSDC are test assets issued by deploy-script accounts, a contract "
   "(`mock_transfer_agent`) plays the fund's transfer agent, and the NAV is signed by keys `deploy.sh` generates. "
   "Demo windows are 10 minutes (production: daily cutoffs and weekend windows of about 72 hours), so demo fees are tiny. "
+  "For the Try it page, the mock transfer agent has a testnet-only faucet that approves any wallet once and sends test assets daily; "
+  "a GitHub Actions job re-signs the testnet price (fixed at 1.0) twice a day. "
   "The hackathon organizers confirmed that clearly labelled mocks are acceptable.\n")
 (ROOT / "CLAIMS.md").write_text("\n".join(out))
 print("CLAIMS.md written")

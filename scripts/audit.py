@@ -93,7 +93,7 @@ def doc_checks(facts: dict) -> None:
     for key, cid in dep["contracts"].items():
         check(f"README links the deployed {key}", cid in readme, f"{cid} missing")
     runs = ""
-    for name in ["testnet.demo.json", "testnet.agent.json", "testnet.pq.json"]:
+    for name in ["testnet.demo.json", "testnet.agent.json", "testnet.pq.json", "testnet.try.json"]:
         p = ROOT / "deployments" / name
         check(f"deployments/{name} exists", p.exists(), "missing")
         runs += p.read_text() if p.exists() else ""
