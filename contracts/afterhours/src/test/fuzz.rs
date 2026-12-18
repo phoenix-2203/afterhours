@@ -48,10 +48,13 @@ struct World {
     windows: StdVec<u64>,
     deposited: BTreeMap<(usize, u64), i128>,
     withdrawn: BTreeMap<(usize, u64), i128>,
+    /// Issuer and oracle misbehave too: NAV moves and goes silent, shares
+    /// are clawed back, wallets frozen, the admin pauses.
+    hostile: bool,
 }
 
 impl World {
-    fn new() -> Self {
+    fn new(hostile: bool) -> Self {
         let h = setup_custom(LpMode::Open, 60);
         let lps = (0..4)
             .map(|_| {
@@ -76,6 +79,7 @@ impl World {
             windows: StdVec::new(),
             deposited: BTreeMap::new(),
             withdrawn: BTreeMap::new(),
+            hostile,
         }
     }
 
@@ -86,6 +90,10 @@ impl World {
     }
 
     fn step(&mut self, r: &mut Rng) {
+        if self.hostile && r.below(6) == 0 {
+            self.hostile_step(r);
+            return;
+        }
         let h = &self.h;
         match r.below(10) {
             0 | 1 => {
@@ -182,7 +190,47 @@ impl World {
             _ => {
                 let jump = 1 + r.below(250);
                 h.at(h.now() + jump);
-                h.publish_nav(ONE);
+                if !self.hostile {
+                    h.publish_nav(ONE);
+                } else if r.below(5) != 0 {
+                    // NAV wanders within ±2%; sometimes the signers are silent.
+                    h.publish_nav(ONE * (98 + r.below(5) as i128) / 100);
+                }
+                self.housekeeping();
+            }
+        }
+    }
+
+    fn hostile_step(&mut self, r: &mut Rng) {
+        let h = &self.h;
+        let pool = h.pool.address.clone();
+        match r.below(8) {
+            0 => {
+                // Issuer claws back up to 5% of the pool's shares.
+                let bal = h.fund.balance(&pool);
+                if bal > 0 {
+                    let amt = 1 + (r.next() as i128).rem_euclid(bal / 20 + 1);
+                    let _ = h.agent.try_clawback(&pool, &amt.min(bal));
+                }
+            }
+            1 => {
+                let who = r.pick(&self.holders).unwrap().clone();
+                h.agent.set_authorized(&who, &false);
+            }
+            2 => {
+                let who = r.pick(&self.holders).unwrap().clone();
+                h.agent.set_authorized(&who, &true);
+                let _ = h.pool.try_claim_shares(&who);
+            }
+            3 => {
+                let _ = h.pool.try_pause();
+            }
+            4..=6 => {
+                let _ = h.pool.try_unpause();
+            }
+            _ => {
+                // Signers go silent for most of a day.
+                h.at(h.now() + 20_000 + r.below(80_000));
                 self.housekeeping();
             }
         }
@@ -233,8 +281,11 @@ impl World {
         let pool = &h.pool.address;
         let book = h.pool.book_shares();
         let balance = h.fund.balance(pool);
+        // An issuer clawback leaves the books above the balance until
+        // someone calls sync(); they must never go negative.
+        let top = if self.hostile { i128::MAX } else { balance };
         assert!(
-            (0..=balance).contains(&book),
+            (0..=top).contains(&book),
             "seed {seed} step {step}: books {book} vs balance {balance}"
         );
         let sol = h.pool.solvency();
@@ -245,7 +296,7 @@ impl World {
         let mut collateral = 0;
         for wh in sol.windows.iter() {
             collateral += wh.collateral_shares;
-            if wh.lent > 0 {
+            if wh.lent > 0 && !self.hostile {
                 assert!(
                     wh.coverage_bps >= 10_000,
                     "seed {seed} step {step}: window {} coverage {}",
@@ -277,6 +328,10 @@ impl World {
 
     fn wind_down(&mut self) {
         // Run the clock past every window and let everything settle.
+        for x in self.holders.clone() {
+            self.h.agent.set_authorized(&x, &true);
+            let _ = self.h.pool.try_claim_shares(&x);
+        }
         for _ in 0..12 {
             self.h.at(self.h.now() + PERIOD);
             self.h.publish_nav(ONE);
@@ -289,8 +344,8 @@ fn mock_transfer_agent_status_pending() -> afterhours_interfaces::TicketStatus {
     afterhours_interfaces::TicketStatus::Pending
 }
 
-fn run(seed: u64, steps: usize) -> (usize, usize, usize) {
-    let mut w = World::new();
+fn run(seed: u64, steps: usize, hostile: bool) -> (usize, usize, usize) {
+    let mut w = World::new(hostile);
     let mut r = Rng(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
     for i in 0..steps {
         w.step(&mut r);
@@ -313,6 +368,17 @@ fn run(seed: u64, steps: usize) -> (usize, usize, usize) {
     }
     for (key, put_in) in &w.deposited {
         let out = w.withdrawn.get(key).copied().unwrap_or(0);
+        if hostile {
+            // Losses are possible, but no lender is ever locked in.
+            assert_eq!(
+                w.h.pool.lp_units(&key.1, &w.lps[key.0]),
+                0,
+                "seed {seed}: lender {} still locked in window {}",
+                key.0,
+                key.1
+            );
+            continue;
+        }
         assert!(
             out >= put_in - 10,
             "seed {seed}: lender {} in window {} put in {put_in}, got {out}",
@@ -336,7 +402,7 @@ fn fuzz_invariants_hold_across_random_sequences() {
         .unwrap_or(12);
     let (mut advances, mut lines, mut defaults) = (0, 0, 0);
     for seed in 1..=seeds {
-        let (a, l, d) = run(seed, 120);
+        let (a, l, d) = run(seed, 120, false);
         advances += a;
         lines += l;
         defaults += d;
@@ -360,4 +426,21 @@ fn fee_never_decreases_with_time() {
             last = f;
         }
     }
+}
+
+#[test]
+fn fuzz_hostile_issuer_and_oracle_never_lock_funds() {
+    let seeds: u64 = std::env::var("FUZZ_SEEDS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(12);
+    let (mut advances, mut defaults) = (0, 0);
+    for seed in 1..=seeds {
+        let (a, _, d) = run(seed + 10_000, 150, true);
+        advances += a;
+        defaults += d;
+    }
+    std::println!("hostile {seeds} seeds: {advances} advances, {defaults} settled by redemption");
+    assert!(defaults > 0, "no default path exercised");
+    assert!(advances > seeds as usize * 2, "only {advances} advances");
 }
