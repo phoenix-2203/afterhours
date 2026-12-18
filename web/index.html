@@ -49,8 +49,25 @@
       <a class="btn" href="app/">See the live pool</a>
     </div>
 
-    <div class="quote-wrap" id="calculator">
-      <div class="card" style="text-align:left"><div class="toast" id="q-toast" aria-hidden="true"><span class="ok">✓</span> Drawn in about 5 s on testnet · <a class="mono" id="q-tx" href="#" target="_blank" rel="noopener">tx</a></div>
+    <div class="stage" id="calculator">
+      <div class="dash" aria-hidden="true">
+        <div class="dash-side"><img src="assets/mark.svg" alt="" width="22" height="22" data-mark><span class="on">Overview</span><span>Standby lines</span><span>Windows</span><span>Agents</span><span>Issuer</span></div>
+        <div class="dash-main">
+          <div class="dash-top"><span>Window · ends at the fund's cutoff</span><span class="live"><span class="dot"></span>real testnet run</span></div>
+          <div class="dash-kpis"><div><small>Lenders committed</small><b>10,000.00</b></div><div><small>Reserved for a line</small><b>600.00</b></div><div><small>Lent this weekend</small><b>900.00</b></div><div><small>Lenders took out</small><b class="g">10,000.0041</b></div></div>
+          <div class="dash-chart"><small>Cash in the window, step by step</small>
+            <svg viewBox="0 0 600 120" preserveAspectRatio="none"><defs><linearGradient id="dg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--amber)" stop-opacity=".35"/><stop offset="1" stop-color="var(--amber)" stop-opacity="0"/></linearGradient></defs>
+            <path class="area" d="M0 20 L100 20 L150 70 L250 70 L300 110 L400 110 L450 60 L520 60 L600 20 L600 120 L0 120 Z" fill="url(#dg)"/>
+            <path class="ln" d="M0 20 L100 20 L150 70 L250 70 L300 110 L400 110 L450 60 L520 60 L600 20" fill="none" stroke="var(--amber)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
+            <div class="dash-x"><span>commit</span><span>bridge</span><span>agent draw</span><span>repay</span><span>settle</span></div></div>
+          <div class="dash-rows" id="dash-rows"></div>
+        </div>
+      </div>
+      <div class="chip c1" aria-hidden="true"><span class="ok">✓</span> 400 USDC drawn by an agent · 5 s</div>
+      <div class="chip c2" aria-hidden="true"><span class="bad">✕</span> Unknown payee refused · #26</div>
+      <div class="chip c3" aria-hidden="true"><span class="ok">●</span> Lenders paid in full</div>
+      <div class="quote-wrap">
+        <div class="card" style="text-align:left"><div class="toast" id="q-toast" aria-hidden="true"><span class="ok">✓</span> Drawn in about 5 s on testnet · <a class="mono" id="q-tx" href="#" target="_blank" rel="noopener">tx</a></div>
         <div class="card-h"><span>Borrow until Monday's cutoff · <span id="c-kind">one-off bridge</span></span><span class="live"><span class="dot"></span>Testnet</span></div>
         <div class="fld"><div style="flex:1"><label for="c-amt">You receive</label><input type="number" id="c-amt" value="250000" min="1" step="1000" inputmode="decimal"><output id="o-amt"></output></div><span class="tok"><i class="u"></i>USDC</span></div>
         <div class="fld"><div style="flex:1"><label for="c-sh">You pledge</label><input type="number" id="c-sh" value="300000" min="1" step="1000" inputmode="decimal"><output id="o-sh"></output></div><span class="tok"><i class="f"></i>Fund shares</span></div>
@@ -74,6 +91,8 @@
       </div>
     </div>
   </div>
+    </div>
+  </div>
 </section>
 
 <section style="padding:96px 0 0">
@@ -88,14 +107,31 @@
   </div>
 </section>
 
-<section id="problem">
+<section id="features">
   <div class="wrap">
-    <div class="sec-h" data-reveal><h2>Tokenized funds trade around the clock. <span class="soft">Their cash still keeps office hours.</span></h2></div>
-    <figure class="week" id="week" data-reveal aria-label="One week: the fund's cash desk is open on weekday business hours only; Afterhours is open all week">
+    <div class="sec-h" data-reveal><p class="tag">What it does</p><h2>Built for the hours <span class="soft">the fund doesn't keep.</span></h2></div>
+    <div class="bento" data-stagger>
+      <div class="tile span4">
+    <figure class="week" id="week" aria-label="One week: the fund's cash desk is open on weekday business hours only; Afterhours is open all week">
       <div class="week-head"><span>This week, UTC</span><span id="week-now"></span></div>
       <div class="week-grid" id="week-grid"></div>
       <div class="week-legend"><span><i class="lg desk"></i>Fund cash desk (business hours)</span><span><i class="lg ah"></i>Afterhours (every hour)</span><span><i class="lg now"></i>Now</span></div>
     </figure>
+      </div>
+      <div class="tile span2 t-solv"><p class="tag">Live solvency</p><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="bg"/><circle cx="60" cy="60" r="50" class="fg" id="ring-fg"/></svg><b id="b-solv">—</b><p>USDC the testnet pool holds against what its lenders and reserve are owed, read from <span class="mono">solvency()</span> just now.</p></div>
+      <div class="tile span2"><p class="tag">An agent on a leash</p><h3>Draws in seconds. Only to people you approved.</h3>
+        <div class="mini"><div><span class="ok">✓</span>Approved payee<b>400.00 USDC</b></div><div><span class="bad">✕</span>Unknown address<b class="bad">refused #26</b></div><div><span class="wait">◷</span>New payee<b>waits 24 h</b></div></div></div>
+      <div class="tile span2"><p class="tag">No liquidation</p><h3>Miss Monday, and the fund redeems only what you owe.</h3>
+        <div class="split"><div class="sb"><i class="r" style="--w:26.8%"></i><i class="k" style="--w:73.2%"></i></div><div class="sl"><span><b class="fund">402</b> TMMF redeemed</span><span><b>1,099</b> back to the holder</span></div></div></div>
+      <div class="tile span2 t-pq"><p class="tag">Post-quantum guardian</p><h3>Only an ML-DSA-65 key can add a payee.</h3>
+        <div class="spec"><div><span>Standard</span><b>FIPS 204</b></div><div><span>Public key</span><b>1,952 bytes</b></div><div><span>Signature</span><b>3,309 bytes</b></div><div><span>Check on-chain</span><b>≈2.8M instr.</b></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="problem">
+  <div class="wrap">
+    <div class="sec-h" data-reveal><h2>Tokenized funds trade around the clock. <span class="soft">Their cash still keeps office hours.</span></h2></div>
     <div class="grid3" data-stagger>
       <div><div class="ico">01</div><h3>Cash waits for a business day</h3><p>Redeeming shares waits for the transfer agent's next cutoff. Last weekend the issuer paid <b class="mono" id="p-weekend">2,030</b> dividends as new shares, and none could become cash before Monday.</p><div class="via">Horizon payments from the BENJI issuer; reading them as dividends is our inference</div></div>
       <div><div class="ico">02</div><h3>Nothing on-chain lends against them</h3><p><b class="mono" id="p-contracts">0</b> BENJI sits in any smart contract, held by <b class="mono" id="p-holders">1,411</b> approved wallets. The issuer can freeze and claw back, so a pool that liquidates by selling to anyone can't hold them.</p><div class="via">Horizon asset stats · <a href="https://stellar.expert/explorer/public/asset/BENJI-GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5">StellarExpert</a></div></div>

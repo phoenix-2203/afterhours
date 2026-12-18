@@ -142,10 +142,18 @@
       $("f-pool").href = "https://stellar.expert/explorer/testnet/contract/" + dep.contracts.afterhours;
       const s = await AH.simulate(dep.contracts.afterhours, "solvency");
       const held = BigInt(s.usdc_held), owed = BigInt(s.usdc_claimed);
-      $("pf-solv").textContent = owed > 0n ? (Number((held * 10000n) / owed) / 100).toFixed(2) + "%" : "100%";
+      const pct = owed > 0n ? Number((held * 10000n) / owed) / 100 : 100;
+      $("pf-solv").textContent = pct.toFixed(2) + "%";
+      if ($("b-solv")) {
+        $("b-solv").textContent = pct.toFixed(2) + "%";
+        const off = (314 * (1 - Math.min(pct, 100) / 100)).toFixed(1);
+        $("ring-fg").style.setProperty("--off", off);
+        onView($("ring-fg"), () => { $("ring-fg").style.strokeDashoffset = off; });
+        if (pct < 100) $("ring-fg").style.stroke = "var(--bad)";
+      }
       $("pf-solv").title = `holds ${AH.units(held)} TUSDC against ${AH.units(owed)} owed`;
     } catch (e) {
-      $("pf-solv").textContent = "offline";
+      $("pf-solv").textContent = "offline"; if ($("b-solv")) $("b-solv").textContent = "offline";
     }
   }
 
@@ -161,7 +169,7 @@
     document.querySelectorAll("[data-stagger]").forEach((g) => {
       [...g.children].forEach((c, i) => c.style.setProperty("--d", (i * 0.09).toFixed(2) + "s"));
     });
-    document.querySelectorAll("[data-reveal], [data-stagger], .steps").forEach((el) => onView(el, () => el.classList.add("in"), 0.15));
+    document.querySelectorAll("[data-reveal], [data-stagger], .steps, .stage, .week").forEach((el) => onView(el, () => el.classList.add("in"), 0.15));
   }
 
   // ---- 6. Live testnet ledger ----
@@ -198,6 +206,20 @@
     tick(); setInterval(tick, 30000);
   }
 
+  // ---- 7b. Dashboard rows in the hero, from the real testnet run ----
+  async function dashRows() {
+    const demo = await AH.data("testnet.demo").catch(() => null), box = $("dash-rows");
+    if (!demo || !box) return;
+    const pick = [[/^bridge$/, "Bridge · 500 USDC paid out", ""], [/^draw \(agent key\)$/, "Agent draws 400 to an approved payee", ""],
+      [/unapproved payee/, "Agent tries an unknown address", "r"], [/^repay A$/, "Repaid · every share back, plus dividend", "f"]];
+    box.innerHTML = pick.map(([re, label, cls]) => {
+      const st = demo.steps.find((x) => re.test(x.step));
+      if (!st) return "";
+      const right = st.rejected ? '<b class="bad">refused #26</b>' : `<b>${st.tx.slice(0, 8)}</b>`;
+      return `<div><i class="${cls}"></i><span>${label}</span>${right}</div>`;
+    }).join("");
+  }
+
   // ---- 8. Hero: the quote card plays once, then shows a real testnet draw ----
   async function heroIntro() {
     const demo = await AH.data("testnet.demo").catch(() => null);
@@ -217,7 +239,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    meter(); stats(); calc(); solvency(); reveals(); week(); heroIntro();
+    meter(); stats(); calc(); solvency(); reveals(); week(); heroIntro(); dashRows();
     onView($("receipt"), replay, 0.3);
     ledger(); setInterval(ledger, 6000);
     $("c-amt").addEventListener("input", calc);
