@@ -19,7 +19,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="../"><img src="../assets/mark.svg" alt="" width="30" height="30" data-mark>Afterhours</a>
+    <a class="brand" href="../"><img src="../assets/mark.svg" alt="" width="28" height="28" data-mark>Afterhours</a>
     <nav class="links" aria-label="Pages"><a href="../">Overview</a><a href="./" aria-current="page">Live pool</a><a href="https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md">Claims</a></nav>
     <div class="right">
       <span class="pill"><span class="dot" id="live-dot"></span><span id="live-txt">connecting to testnet…</span></span>
@@ -29,9 +29,9 @@
 </header>
 
 <main id="main" class="wrap">
-  <div style="padding-top:44px">
-    <p class="kicker">Testnet · read straight from the contract, no wallet needed</p>
-    <h2>The pool, <em>right now.</em></h2>
+  <div class="page-h">
+    <p class="eyebrow"><span class="dot"></span>Testnet · read straight from the contract, no wallet needed</p>
+    <h2>The pool, <span class="soft">right now.</span></h2>
     <p class="muted" style="max-width:760px">Every number here comes from simulating the contract's own views (<span class="mono">solvency()</span>, <span class="mono">capacity()</span>, <span class="mono">config()</span>) against Soroban testnet RPC in your browser. Contract: <a id="pool-link" class="mono" href="#">…</a> · built from release <a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.1" class="mono">v0.1.1</a>.</p>
   </div>
 
@@ -51,7 +51,7 @@
     </div>
     <h3 style="margin:34px 0 4px">Live windows</h3>
     <p class="muted" style="margin:0 0 6px">Each window ends at a fund cutoff. Coverage is the pledged shares at the signed NAV, divided by what is lent plus fees.</p>
-    <div class="scroll"><table class="tbl" id="win-table" style="margin-top:10px">
+    <div class="tbl-card scroll"><table class="tbl" id="win-table">
       <thead><tr><th>Window ends</th><th>Cash</th><th>Reserved for lines</th><th>Lent</th><th>Fees accrued</th><th>Redeeming</th><th>Collateral</th><th>Coverage</th></tr></thead>
       <tbody><tr><td colspan="8" class="muted">Loading…</td></tr></tbody>
     </table></div>
@@ -77,7 +77,7 @@
       <div><span>Approved TMMF holders</span><b id="i-holders">—</b></div>
     </div>
     <h3 style="margin:34px 0 8px">Issuer controls on the fund token</h3>
-    <div class="scroll"><table class="tbl" style="margin-top:6px">
+    <div class="tbl-card scroll"><table class="tbl">
       <thead><tr><th>Control</th><th>What the pool does about it</th><th>Command (testnet, transfer agent operator key)</th></tr></thead>
       <tbody>
         <tr><td>Approve a wallet (KYC)</td><td>Only approved holders can borrow; the pool itself must be approved to hold shares.</td><td class="mono" style="font-size:13px">stellar contract invoke --id $AGENT --source ah4-operator -- set_authorized --addr G… --authorize true</td></tr>
@@ -93,7 +93,7 @@
       <div>
         <h3>Stellar CLI plugin</h3>
         <p class="muted">The CLI finds any <span class="mono">stellar-*</span> program on your PATH.</p>
-        <pre class="cmd" style="background:var(--paper-2)">export PATH="$PWD/agent:$PATH"
+        <pre class="cmd">export PATH="$PWD/agent:$PATH"
 stellar afterhours status
 stellar afterhours quote 250 --hours 48
 stellar afterhours line 4
@@ -103,7 +103,7 @@ stellar afterhours repay 7 251</pre>
       <div>
         <h3>MCP server</h3>
         <p class="muted">Six tools for any MCP client. Signing happens in the Stellar CLI keystore under an alias; the agent never sees a secret key, and the contract refuses any payee the holder didn't approve.</p>
-        <pre class="cmd" style="background:var(--paper-2)">{
+        <pre class="cmd">{
   "command": "python3",
   "args": ["agent/mcp_server.py"],
   "env": { "NETWORK": "testnet",
@@ -111,7 +111,7 @@ stellar afterhours repay 7 251</pre>
 }</pre>
       </div>
     </div>
-    <div class="note">Recorded on testnet: an MCP client drew 250 TUSDC from a standby line, was refused when it tried an address the holder never approved (<span class="mono">PayeeNotAllowed #26</span>), and repaid with the excess refunded. See <a href="https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md#agent-access-mcp-server-and-stellar-cli-plugin">CLAIMS.md</a>.</div>
+    <div class="callout">Recorded on testnet: an MCP client drew 250 TUSDC from a standby line, was refused when it tried an address the holder never approved (<span class="mono">PayeeNotAllowed #26</span>), and repaid with the excess refunded. See <a href="https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md#agent-access-mcp-server-and-stellar-cli-plugin">CLAIMS.md</a>.</div>
   </div>
 </main>
 

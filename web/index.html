@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Afterhours — 24/7 cash for tokenized fund shares on Stellar</title>
-<meta name="description" content="Pledge permissioned money-market fund shares, get USDC in seconds at any hour, keep the yield. Miss the deadline and the fund redeems only what you owe. No liquidation. Testnet prototype on Stellar.">
-<meta property="og:title" content="Afterhours — fund shares that never sleep">
+<title>Afterhours — cash against tokenized fund shares, any hour, on Stellar</title>
+<meta name="description" content="Borrow USDC against permissioned money-market fund shares in seconds, at any hour, and keep the yield. Miss the deadline and the fund redeems only what you owe. No liquidation. Testnet prototype on Stellar.">
+<meta property="og:title" content="Afterhours — cash after hours, without selling a share">
 <meta property="og:description" content="24/7 USDC against permissioned fund shares on Stellar. No liquidation: an unpaid advance is repaid by redeeming only what is owed.">
 <meta property="og:image" content="assets/cover-1200x630.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0C0D10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FAFAF8" media="(prefers-color-scheme: light)">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <script>
@@ -24,121 +26,94 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img src="assets/mark.svg" alt="" width="30" height="30" data-mark>Afterhours</a>
+    <a class="brand" href="./"><img src="assets/mark.svg" alt="" width="28" height="28" data-mark>Afterhours</a>
     <nav class="links" aria-label="Sections">
-      <a href="#problem">Problem</a><a href="#how">How it works</a><a href="#who">Who it's for</a><a href="#proof">Proof</a><a href="app/">Live pool</a>
+      <a href="#how">How it works</a><a href="#who">Who it's for</a><a href="#proof">Proof</a><a href="#faq">Questions</a>
     </nav>
     <div class="right">
-      <span class="pill hide-sm"><span class="dot"></span>testnet pool · mainnet data</span>
       <button class="icon-btn" id="theme" aria-label="Switch light or dark mode">◐</button>
+      <a class="btn solid" href="app/" style="padding:9px 16px;font-size:15px">Live pool</a>
     </div>
   </div>
 </header>
 
 <main id="main">
-<section class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <p class="kicker">§ 01 — 24/7 liquidity for permissioned fund shares</p>
-      <h1>The fund closed for the weekend. <em>Cash didn't.</em></h1>
-      <p class="lede">Pledge tokenized money-market fund shares, get USDC in seconds at any hour, and keep earning the yield. If you don't repay by the deadline, the fund redeems only what you owe and gives you back the rest. Nothing is ever liquidated.</p>
-      <div class="btns">
-        <a class="btn solid" href="app/">See the live pool</a>
-        <a class="btn" href="https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md">Check every claim</a>
-      </div>
+<section class="hero center">
+  <div class="wrap">
+    <p class="eyebrow"><span class="dot"></span>Live on Stellar testnet · release v0.1.1</p>
+    <h1>Cash after hours.<br><span class="soft">Without selling a share.</span></h1>
+    <p class="lede">Borrow USDC against tokenized money-market fund shares in seconds, even on a Sunday, and keep the yield. Repay by Monday, or the fund redeems only what you owe.</p>
+    <div class="btns">
+      <a class="btn solid" href="#calculator">Price a weekend</a>
+      <a class="btn" href="app/">See the live pool</a>
     </div>
-    <div class="card lit" aria-live="polite">
-      <div class="card-h"><span>BENJI on Stellar · mainnet</span><span id="m-asof">loading…</span></div>
-      <div class="big fund" id="m-weekend">—</div>
-      <div class="muted" id="m-weekend-label">issuer payouts last weekend that no holder could turn into cash before Monday</div>
-      <div class="rows">
-        <div class="row"><span>Wallets the issuer has approved</span><b id="m-holders">—</b></div>
-        <div class="row"><span>BENJI held by those wallets</span><b id="m-supply">—</b></div>
-        <div class="row"><span>BENJI in any smart contract</span><b id="m-contracts" class="fund">—</b></div>
-        <div class="row"><span>Issuer controls</span><b id="m-flags">—</b></div>
+
+    <div class="quote-wrap" id="calculator">
+      <div class="card" style="text-align:left">
+        <div class="card-h"><span>Borrow until Monday's cutoff · <span id="c-kind">one-off bridge</span></span><span class="live"><span class="dot"></span>Testnet</span></div>
+        <div class="fld"><div style="flex:1"><label for="c-amt">You receive</label><input type="number" id="c-amt" value="250000" min="1" step="1000" inputmode="decimal"><output id="o-amt"></output></div><span class="tok"><i class="u"></i>USDC</span></div>
+        <div class="fld"><div style="flex:1"><label for="c-sh">You pledge</label><input type="number" id="c-sh" value="300000" min="1" step="1000" inputmode="decimal"><output id="o-sh"></output></div><span class="tok"><i class="f"></i>Fund shares</span></div>
+        <div class="slider"><label for="c-hrs">Until you repay <output id="o-hrs"></output></label><input type="range" id="c-hrs" min="1" max="72" value="62"></div>
+        <div class="seg" role="group" aria-label="How you draw">
+          <button type="button" id="c-bridge" aria-pressed="true">One-off bridge</button>
+          <button type="button" id="c-line" aria-pressed="false">Standby line</button>
+        </div>
+        <p class="note" id="r-warn" hidden>Pledge more shares: collateral must cover the advance plus its fee after a 0.5% haircut.</p>
+        <div class="rows">
+          <div class="row"><span>Paid to you now</span><b class="usd" id="r-usd">—</b></div>
+          <div class="row"><span>Shares needed, at least</span><b id="r-shares">—</b></div>
+          <div class="row"><span>Interest · 4% APR, per second</span><b id="r-fee">—</b></div>
+          <div class="row" id="r-commit-row" hidden><span>Commitment fee for the line</span><b id="r-commit">—</b></div>
+        </div>
+        <div class="ends">
+          <div><h4>You repay on Monday</h4>Pay <b id="r-repay">—</b> and every share comes back, with its dividends.</div>
+          <div><h4>You miss the deadline</h4>The fund redeems <b id="r-redeem">—</b> shares at its cutoff; <b id="r-back">—</b> come back to you.</div>
+        </div>
+        <p class="fine">Same formulas as the deployed contract (NAV 1.00, 0.5% haircut). Shares are never sold.</p>
       </div>
-      <div class="src">Live from Stellar Horizon. Weekend count from <a href="https://github.com/phoenix-2203/afterhours/blob/main/scripts/mainnet_proof.py">mainnet_proof.py</a> (<span id="m-weekdate"></span>).</div>
     </div>
   </div>
 </section>
 
-<div class="band">
-  <div class="wrap stats">
-    <div><b id="s-checks">26/26</b><span>on-chain checks pass on testnet</span></div>
-    <div><b id="s-tests">121</b><span>tests plus an invariant fuzzer</span></div>
-    <div><b>v0.1.1</b><span>attested build, byte-for-byte on testnet</span></div>
-    <div><b>ML-DSA-65</b><span>post-quantum guardians for payouts</span></div>
-  </div>
-</div>
-
-<section id="calculator">
+<section style="padding:96px 0 0">
   <div class="wrap">
-    <p class="kicker">§ 02 — Try it: what does a weekend cost?</p>
-    <h2>Borrow against your fund shares until Monday. <em>See both endings.</em></h2>
-    <div class="calc">
-      <div>
-        <div class="field"><label for="c-amt">USDC you need <output id="o-amt"></output></label>
-          <input type="number" id="c-amt" value="250000" min="1" step="1000" inputmode="decimal"></div>
-        <div class="field"><label for="c-sh">Fund shares you pledge <output id="o-sh"></output></label>
-          <input type="number" id="c-sh" value="300000" min="1" step="1000" inputmode="decimal"></div>
-        <div class="field"><label for="c-hrs">Until you repay <output id="o-hrs"></output></label>
-          <input type="range" id="c-hrs" min="1" max="72" value="62"></div>
-        <div class="field"><label>How you draw</label>
-          <div class="seg" role="group" aria-label="Draw type">
-            <button type="button" id="c-bridge" aria-pressed="true">One-off bridge</button>
-            <button type="button" id="c-line" aria-pressed="false">Standby line</button>
-          </div></div>
-        <p class="src">Pool parameters as deployed: 4.00% APR charged per second (1-hour minimum), 0.5% haircut, NAV 1.00. A standby line adds a 0.25% APR commitment fee on its limit, paid upfront, for guaranteed capacity.</p>
-      </div>
-      <div class="card lit">
-        <div class="card-h"><span>Your weekend</span><span id="c-kind">bridge</span></div>
-        <p class="note" id="r-warn" hidden>Pledge more shares: the pool needs collateral worth the advance plus its fee after a 0.5% haircut.</p>
-        <div class="rows">
-          <div class="row"><span>USDC to you, now</span><b class="usd" id="r-usd">—</b></div>
-          <div class="row"><span>Fund shares needed (at least)</span><b class="fund" id="r-shares">—</b></div>
-          <div class="row"><span>Interest</span><b id="r-fee">—</b></div>
-          <div class="row" id="r-commit-row" hidden><span>Commitment fee (line)</span><b id="r-commit">—</b></div>
-        </div>
-        <div class="outcome">
-          <div><h4 class="good">You repay on Monday</h4><p class="muted" style="margin:0">You pay <b class="mono" id="r-repay">—</b> and get every share back, plus the weekend's dividends.</p></div>
-          <div><h4 class="fund">You miss the deadline</h4><p class="muted" style="margin:0">The fund redeems <b class="mono" id="r-redeem">—</b> shares at the next cutoff, and <b class="mono" id="r-back">—</b> come straight back to you.</p></div>
-        </div>
-      </div>
+    <div class="stats" aria-live="polite">
+      <div><b class="fund" id="m-weekend">2,030</b><span id="m-weekend-label">BENJI payouts last weekend that nobody could turn into cash before Monday</span></div>
+      <div><b id="m-holders">1,411</b><span>wallets the issuer has approved to hold BENJI</span></div>
+      <div><b id="m-supply">—</b><span>BENJI held by those wallets</span></div>
+      <div><b id="m-contracts">0</b><span>BENJI in any smart contract today</span></div>
     </div>
+    <div class="stats-src"><span>BENJI on Stellar mainnet · <span id="m-asof">loading…</span> · issuer controls: <span id="m-flags">—</span></span><span>Weekend count from <a href="https://github.com/phoenix-2203/afterhours/blob/main/scripts/mainnet_proof.py">mainnet_proof.py</a>, <span id="m-weekdate"></span></span></div>
   </div>
 </section>
 
 <section id="problem">
   <div class="wrap">
-    <p class="kicker">§ 03 — The problem</p>
-    <h2>Tokenized funds trade around the clock. <em>Their cash still keeps office hours.</em></h2>
-    <ul class="index">
-      <li><h3>Billions sit in fund shares on Stellar</h3><div><p>Tokenized funds and treasuries on Stellar passed $5 billion in 2026. The largest, BENJI, is held by <b class="mono" id="p-holders">1,411</b> approved wallets.</p><div class="via">Sources: <a href="https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail">Stellar Hacks: Full Orbit brief</a> · <a href="https://stellar.expert/explorer/public/asset/BENJI-GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5">StellarExpert: BENJI</a></div></div></li>
-      <li><h3>Cash only moves on business days</h3><div><p>Redeeming shares for cash waits for the transfer agent's next business-day cutoff. Last weekend the issuer paid <b class="mono" id="p-weekend">2,030</b> dividends as new shares, and none of them could become cash before Monday.</p><div class="via">Source: Horizon payments from the BENJI issuer (reading weekend payments as dividends is our inference)</div></div></li>
-      <li><h3>Nothing on-chain lends against them</h3><div><p><b class="mono" id="p-contracts">0</b> BENJI sits in any smart contract. Shares are permissioned: the issuer can freeze or claw back, so a normal lending pool, which liquidates by selling to anyone, can't touch them.</p><div class="via">Source: Horizon asset stats (contracts_amount, issuer flags)</div></div></li>
-      <li><h3>So holders sell, or wait</h3><div><p>A desk that needs dollars on Sunday sells its yield-bearing shares (and buys them back later) or waits until Monday. Both cost money; the second can cost the trade.</p></div></li>
-    </ul>
+    <div class="sec-h"><h2>Tokenized funds trade around the clock. <span class="soft">Their cash still keeps office hours.</span></h2></div>
+    <div class="grid3">
+      <div><div class="ico">01</div><h3>Cash waits for a business day</h3><p>Redeeming shares waits for the transfer agent's next cutoff. Last weekend the issuer paid <b class="mono" id="p-weekend">2,030</b> dividends as new shares, and none could become cash before Monday.</p><div class="via">Horizon payments from the BENJI issuer; reading them as dividends is our inference</div></div>
+      <div><div class="ico">02</div><h3>Nothing on-chain lends against them</h3><p><b class="mono" id="p-contracts">0</b> BENJI sits in any smart contract, held by <b class="mono" id="p-holders">1,411</b> approved wallets. The issuer can freeze and claw back, so a pool that liquidates by selling to anyone can't hold them.</p><div class="via">Horizon asset stats · <a href="https://stellar.expert/explorer/public/asset/BENJI-GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5">StellarExpert</a></div></div>
+      <div><div class="ico">03</div><h3>So holders sell, or wait</h3><p>A desk that needs dollars on Sunday sells its yield-bearing shares and buys them back later, or misses the trade. Tokenized funds and treasuries on Stellar passed $5 billion in 2026.</p><div class="via"><a href="https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail">Stellar Hacks: Full Orbit brief</a></div></div>
+    </div>
   </div>
 </section>
 
-<section id="how">
+<section id="how" class="alt">
   <div class="wrap">
-    <p class="kicker">§ 04 — How it works</p>
-    <h2>Lend for one window. <em>Get paid at its cutoff.</em></h2>
-    <div class="calc" style="margin-top:28px">
-      <ol class="index compact" style="margin-top:0">
-        <li><h3>Lenders commit USDC to a window</h3><div><p>A window ends at the fund's next settlement cutoff. Every advance in it matures just before that cutoff, so every dollar lent comes back when the window ends.</p><div class="via">lp_deposit · capacity()</div></div></li>
-        <li><h3>Holders pledge shares</h3><div><p>A one-off bridge pays USDC at once. A standby line reserves capacity ahead of the weekend and lets a separate key, such as an AI agent, draw in seconds, only to approved payees.</p><div class="via">bridge · open_line · draw</div></div></li>
-        <li><h3>Shares keep earning</h3><div><p>Pledged shares sit in one pooled index, so dividends paid to the pool as new shares belong to the borrowers who pledged them.</p><div class="via">sync · pledged_shares()</div></div></li>
-        <li><h3>Monday: repay, or the fund repays</h3><div><p>Repay and get every share back. Miss the deadline and the pool files a redemption for only (debt + fee) worth of shares through the fund's own transfer agent, timed to settle at that same cutoff.</p><div class="via">repay · mature · settle</div></div></li>
+    <div class="sec-h"><h2>Lend for one window. <span class="soft">Get paid at its cutoff.</span></h2><p>Every window ends at one of the fund's own settlement cutoffs, and every advance in it matures just before. Nothing is ever sold on a market.</p></div>
+    <div class="how">
+      <ol class="steps">
+        <li><h3>Lenders commit USDC to a window</h3><p>Their money comes back at a known cutoff, with the fees borrowers paid.</p><div class="via">lp_deposit · capacity()</div></li>
+        <li><h3>Holders pledge shares, get USDC in seconds</h3><p>A one-off bridge pays at once. A standby line reserves capacity before the weekend and lets a separate key, such as an AI agent, draw only to approved payees.</p><div class="via">bridge · open_line · draw</div></li>
+        <li><h3>Shares keep earning</h3><p>Dividends paid to the pool as new shares belong to the borrowers who pledged them.</p><div class="via">sync · pledged_shares()</div></li>
+        <li><h3>Monday: repay, or the fund repays</h3><p>Repay and every share comes back. Miss it and the pool redeems only the debt and fee through the fund's own transfer agent, at that same cutoff.</p><div class="via">repay · mature · settle</div></li>
       </ol>
       <div>
-        <div class="receipt" id="receipt" aria-label="Replay of a real testnet run">
-          <div class="card-h" style="margin-bottom:8px"><span>Real testnet run · <span id="rc-when"></span></span><span>tx</span></div>
-          <div id="rc-lines"></div>
-          <div class="stamp" id="rc-stamp">LENDERS PAID</div>
+        <div class="window" id="receipt" aria-label="Replay of a real testnet run">
+          <div class="window-bar"><i></i><i></i><i></i><span>Real testnet run · <span id="rc-when"></span></span><span class="r">tx</span></div>
+          <div class="receipt"><div id="rc-lines"></div><div class="stamp" id="rc-stamp">Lenders paid in full</div></div>
         </div>
-        <button class="btn replay" id="rc-replay" type="button">Replay the run</button>
+        <button class="btn replay" id="rc-replay" type="button">↻ Replay the run</button>
       </div>
     </div>
   </div>
@@ -146,34 +121,32 @@
 
 <section id="who">
   <div class="wrap">
-    <p class="kicker">§ 05 — Who it's for</p>
-    <h2>Anyone holding fund shares who might need dollars <em>at the wrong hour</em>.</h2>
-    <div class="roles">
-      <div><h3>Trading desks</h3><p>A margin call at 3am on Sunday: draw USDC against T-bill fund shares in seconds, keep the position and the yield.</p></div>
-      <div><h3>Crypto treasuries</h3><p>Park reserves in a regulated fund and still meet a weekend payout without selling the fund.</p></div>
-      <div><h3>AI agents with a budget</h3><p>Give an agent a drawer key: it can draw within a limit to payees you approved, and nowhere else.</p></div>
-      <div><h3>USDC lenders</h3><p>Earn on short, dated windows: your money comes back at a known cutoff, backed by over-collateralized fund shares.</p></div>
+    <div class="sec-h"><h2>For anyone holding fund shares <span class="soft">who might need dollars at the wrong hour.</span></h2></div>
+    <div class="grid3">
+      <div><h3>Trading desks</h3><p>A margin call at 3am on Sunday: draw USDC against T-bill fund shares in seconds, and keep the position and the yield.</p></div>
+      <div><h3>Crypto treasuries</h3><p>Keep reserves in a regulated fund and still meet a weekend payout without selling the fund.</p></div>
+      <div><h3>AI agents with a budget</h3><p>Give an agent a drawer key: it draws within a limit, only to payees you approved, and nowhere else.</p></div>
+      <div><h3>USDC lenders</h3><p>Short, dated windows: your money comes back at a known cutoff, backed by over-collateralised fund shares.</p></div>
       <div><h3>Fund issuers</h3><p>Offer 24/7 liquidity without changing how redemptions settle. Freeze and clawback stay in your hands.</p></div>
-      <div><h3>Wallets and apps</h3><p>One call to add "cash out now" to tokenized-fund balances, through the contract, a CLI plugin or an MCP server.</p></div>
+      <div><h3>Wallets and apps</h3><p>Add "cash out now" to tokenized-fund balances through the contract, a Stellar CLI plugin or an MCP server.</p></div>
     </div>
   </div>
 </section>
 
-<section id="compare">
+<section id="compare" class="alt">
   <div class="wrap">
-    <p class="kicker">§ 06 — Compared with the usual options</p>
-    <h2>What you keep, and what it costs. <em>Honestly.</em></h2>
+    <div class="sec-h"><h2>What you keep, and what it costs. <span class="soft">Honestly.</span></h2></div>
     <div class="scroll">
     <table class="tbl">
       <thead><tr><th></th><th>Sell the shares</th><th>Liquidating lending pool</th><th>Issuer instant redemption</th><th class="us">Afterhours</th></tr></thead>
       <tbody>
-        <tr><td>Works at 3am on a Sunday</td><td class="part">If there's a buyer</td><td class="yes">Yes</td><td class="part">Only if offered, and only while cash lasts</td><td class="us yes">Yes</td></tr>
+        <tr><td>Works at 3am on a Sunday</td><td class="part">If there's a buyer</td><td class="yes">Yes</td><td class="part">Only if offered, while cash lasts</td><td class="us yes">Yes</td></tr>
         <tr><td>You keep your shares and the yield</td><td class="no">No</td><td class="yes">Yes</td><td class="no">No</td><td class="us yes">Yes</td></tr>
         <tr><td>No liquidation or forced sale</td><td class="part">—</td><td class="no">No</td><td class="yes">Yes</td><td class="us yes">Yes: redeems only what is owed</td></tr>
         <tr><td>Capacity guaranteed before the weekend</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="us yes">Yes, with a standby line</td></tr>
         <tr><td>Issuer keeps freeze and clawback</td><td class="part">Depends on venue</td><td class="no">Usually breaks it</td><td class="yes">Yes</td><td class="us yes">Yes, and the pool detects it</td></tr>
-        <tr><td>Safe for an AI agent to use</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="us yes">Payee allowlist, 24 h delay, PQ guardian</td></tr>
-        <tr><td>What it costs</td><td>Spread both ways</td><td>Interest, liquidation risk</td><td>Usually free</td><td class="us">4% APR per second + 0.5% haircut</td></tr>
+        <tr><td>Safe for an AI agent to use</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="us yes">Payee allowlist, delay, post-quantum guardian</td></tr>
+        <tr><td>What it costs</td><td>Spread both ways</td><td>Interest, liquidation risk</td><td>Usually free</td><td class="us">4% APR per second, 0.5% haircut</td></tr>
         <tr><td>Status</td><td>Live</td><td>Live</td><td>Live for some funds</td><td class="us"><b>Testnet prototype, unaudited</b></td></tr>
       </tbody>
     </table>
@@ -181,49 +154,48 @@
   </div>
 </section>
 
-<section id="proof" class="band">
+<section id="proof">
   <div class="wrap">
-    <p class="kicker" style="color:var(--band-text);opacity:.8">§ 07 — Proof, not promises</p>
-    <h2 style="color:var(--band-text)">Every claim is a test and a transaction <em>you can check.</em></h2>
-    <div class="proof-grid">
-      <div><b id="pf-solv">—</b><p>Live solvency of the testnet pool: USDC held against what its windows and reserve are owed. Read from the contract's own <span class="mono">solvency()</span> just now.</p></div>
-      <div><b>v0.1.1</b><p>Contracts built and attested by GitHub Actions; the wasm running on testnet hashes to the <a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.1">release files</a> byte for byte.</p></div>
-      <div><b>3 bugs</b><p>found and fixed by testing: a clock-dependent signature amount (on testnet), a dodgeable minimum fee, and unbooked dividends (by the fuzzer).</p></div>
+    <div class="sec-h"><h2>Every claim is a test and a transaction. <span class="soft">Check them yourself.</span></h2></div>
+    <div class="proof">
+      <div><b id="pf-solv">—</b><p>Live solvency of the testnet pool, read from its own <span class="mono">solvency()</span> just now.</p></div>
+      <div><b id="s-checks">38/38</b><p>recorded testnet transactions re-checked on public RPC by one read-only script.</p></div>
+      <div><b id="s-tests">124</b><p>tests, plus two fuzzers: one with a hostile issuer and oracle.</p></div>
+      <div><b>v0.1.1</b><p>built and attested by GitHub Actions; the code on testnet matches the <a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.1">release</a> byte for byte.</p></div>
     </div>
     <pre class="cmd">git clone https://github.com/phoenix-2203/afterhours && cd afterhours
-./scripts/verify.sh      # runs every test, then re-reads every demo transaction from testnet</pre>
+./scripts/verify.sh   <span class="c"># every test, then every recorded transaction on testnet</span></pre>
   </div>
 </section>
 
-<section id="faq">
+<section id="faq" class="alt">
   <div class="wrap">
-    <p class="kicker">§ 08 — Questions</p>
-    <h2>The hard ones first.</h2>
-    <div style="margin-top:28px">
-      <details><summary>What is real and what is mocked?</summary><p>The contracts, the testnet deployment, every transaction and the mainnet BENJI data are real. On testnet the fund token (TMMF) and USDC (TUSDC) are test assets, a mock contract plays the fund's transfer agent, and the NAV is signed by keys we generated. The hackathon organizers confirmed mocks are fine when labelled.</p></details>
-      <details><summary>What happens if the fund's price drops?</summary><p>New advances stop below a $0.995 floor or when the signed price is stale. At maturity the pool redeems with a 0.5% buffer; any shortfall beyond that is absorbed first by a first-loss reserve funded by commitment fees, then by that window's lenders, and is recorded on-chain.</p></details>
-      <details><summary>What if the issuer freezes the pool or claws shares back?</summary><p>Those are the issuer's legal controls and the pool can't stop them. <span class="mono">sync()</span> detects either and pauses new lending; repayment keeps working; a clawback is shared pro rata across pledged shares.</p></details>
-      <details><summary>Can an AI agent run off with the money?</summary><p>Its drawer key can only draw up to the line's limit and only to payees the holder approved. Adding a payee needs the holder and waits 24 hours, or, with a post-quantum guardian set, needs an ML-DSA-65 signature that no classical key can forge.</p></details>
-      <details><summary>Is it audited?</summary><p>No. It is a hackathon prototype on testnet, tested with unit tests, a randomised invariant fuzzer and full end-to-end runs. See RISK.md for how it maps to the SDF's DeFi security standards.</p></details>
-      <details><summary>Why Stellar?</summary><p>The funds are already here, issued as regulated assets with issuer controls built into the protocol; the Stellar Asset Contract lets a smart contract respect those controls; and Soroban's new post-quantum signature checks made the guardian possible.</p></details>
+    <div class="sec-h"><h2>Questions, the hard ones first.</h2></div>
+    <div class="faq">
+      <details><summary>What is real and what is mocked?</summary><p>The contracts, the testnet deployment, every transaction and the mainnet BENJI data are real. On testnet the fund token (TMMF) and USDC (TUSDC) are test assets, a mock contract plays the fund's transfer agent, and the price is signed by keys we generated. The organizers confirmed labelled mocks are fine.</p></details>
+      <details><summary>What happens if the fund's price moves or the signers go quiet?</summary><p>New lending needs a fresh price signed by 2 of 3 keys, inside a $0.995 to $1.05 band. At maturity the pool redeems with a 0.5% buffer; without a usable price it redeems the whole pledge and refunds the excess in USDC. A shortfall hits a first-loss reserve first, then that window's lenders, and is recorded on-chain.</p></details>
+      <details><summary>What if the issuer freezes the pool or claws shares back?</summary><p>Those are the issuer's legal controls and the pool respects them. <span class="mono">sync()</span> detects either and pauses new lending; repayment keeps working; a clawback is shared pro rata, and even a clawback of every pledged share can't lock lenders in.</p></details>
+      <details><summary>Can an AI agent run off with the money?</summary><p>Its drawer key can only draw up to the line's limit and only to payees the holder approved. A new payee needs the holder and waits 24 hours, or, with a post-quantum guardian, an ML-DSA-65 signature no classical key can forge.</p></details>
+      <details><summary>Why is there no "connect wallet" button?</summary><p>The fund token is permissioned: only wallets its issuer approves can hold it. To try borrowing yourself, run <span class="mono">deploy.sh</span>; you become the issuer of your own test fund and approve your own wallets.</p></details>
+      <details><summary>Is it audited?</summary><p>No. It is a hackathon prototype on testnet, tested with unit tests, two randomised fuzzers and full end-to-end runs. RISK.md maps it to the SDF's DeFi security standards.</p></details>
     </div>
   </div>
 </section>
 </main>
 
-<div class="cta-band">
+<div class="cta">
   <div class="wrap">
-    <h2>Your fund is on-chain 24/7. <em>Now its cash is too.</em></h2>
+    <h2 style="margin-inline:auto">Your fund is on-chain around the clock. <span class="soft">Now its cash is too.</span></h2>
     <div class="btns"><a class="btn solid" href="app/">Open the live pool</a><a class="btn" href="https://github.com/phoenix-2203/afterhours">Read the code</a></div>
   </div>
 </div>
 
 <footer>
   <div class="wrap cols">
-    <div><h5>Afterhours</h5><p style="margin:0">Testnet prototype for Stellar Hacks: Full Orbit (Dec 2026). Unaudited. Not for real funds.</p></div>
+    <div><h5>Afterhours</h5><p style="margin:0">Testnet prototype for Stellar Hacks: Full Orbit (December 2026), built by ph0enix. Unaudited. Not for real funds.</p></div>
     <div><h5>Project</h5><a href="https://github.com/phoenix-2203/afterhours">Repository</a><a href="https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md">Claims and evidence</a><a href="https://github.com/phoenix-2203/afterhours/blob/main/RISK.md">Risk disclosure</a><a href="https://github.com/phoenix-2203/afterhours/blob/main/AGENTS.md">AGENTS.md</a></div>
     <div><h5>Live</h5><a href="app/">Pool, Monday Report, issuer view</a><a id="f-pool" href="#">Pool contract on StellarExpert</a><a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.1">Attested release</a></div>
-    <div><h5>Data</h5><p style="margin:0">Mainnet data from Stellar Horizon (horizon.stellar.org). Testnet reads from Soroban RPC (soroban-testnet.stellar.org). BENJI is a Franklin Templeton fund; this project is not affiliated with it.</p></div>
+    <div><h5>Data</h5><p style="margin:0">Mainnet data from Stellar Horizon. Testnet reads from Soroban RPC. BENJI is a Franklin Templeton fund; this project is not affiliated with it.</p></div>
   </div>
 </footer>
 

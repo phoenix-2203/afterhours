@@ -109,7 +109,7 @@
       $("k-held").textContent = AH.units(s.usdc_held);
       $("k-owed").textContent = AH.units(s.usdc_claimed);
       $("k-shares").textContent = AH.units(s.shares_held, 0) + " / " + AH.units(s.shares_booked, 0);
-      $("k-nav").innerHTML = s.nav_timestamp ? AH.units(s.nav, 4) + `<span class="muted" style="display:block;font:400 13px var(--body);margin-top:2px">signed ${AH.ago(s.nav_timestamp)} by 2 of 3 keys</span>` : "none";
+      $("k-nav").innerHTML = s.nav_timestamp ? AH.units(s.nav, 4) + `<span class="muted" style="display:block;font:400 13px var(--font);margin-top:2px">signed ${AH.ago(s.nav_timestamp)} by 2 of 3 keys</span>` : "none";
       $("k-reserve").textContent = AH.units(s.reserve, 7);
       $("k-rate").textContent = pct(cfg.rate_bps) + " · " + pct(cfg.haircut_bps);
       $("k-cap").textContent = pct(cfg.borrower_cap_bps);

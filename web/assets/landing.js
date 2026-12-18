@@ -24,7 +24,7 @@
       $("p-weekend").textContent = AH.num(snap.weekend.issuer_payments);
       $("m-weekdate").textContent = "weekend of " + snap.weekend.from.slice(0, 10);
       $("m-weekend-label").textContent =
-        `issuer payouts (${AH.num(Math.round(snap.weekend.benji_paid))} BENJI to ${AH.num(snap.weekend.holders_paid)} holders) last weekend that no one could turn into cash before Monday`;
+        `BENJI payouts to ${AH.num(snap.weekend.holders_paid)} holders last weekend (${AH.num(Math.round(snap.weekend.benji_paid))} BENJI) that nobody could cash before Monday`;
     }
     let a, live = true;
     try {
@@ -36,7 +36,9 @@
     }
     if (!a) { $("m-asof").textContent = "unavailable"; return; }
     countUp($("m-holders"), a.accounts.authorized, (v) => AH.num(Math.round(v)));
-    countUp($("m-supply"), Number(a.balances.authorized), (v) => AH.num(Math.round(v)));
+    const big = (v) => v >= 1e9 ? (v / 1e9).toFixed(2) + "bn" : v >= 1e6 ? (v / 1e6).toFixed(1) + "m" : AH.num(Math.round(v));
+    countUp($("m-supply"), Number(a.balances.authorized), big);
+    $("m-supply").title = AH.num(Math.round(Number(a.balances.authorized))) + " BENJI";
     $("m-contracts").textContent = AH.num(Number(a.contracts_amount));
     $("p-holders").textContent = AH.num(a.accounts.authorized);
     $("p-contracts").textContent = AH.num(Number(a.contracts_amount));
