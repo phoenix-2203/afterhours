@@ -67,7 +67,7 @@ for who in lp holder payee; do
   done
 done
 
-# RELEASE=v0.1.0 deploys the attested files from that GitHub release
+# RELEASE=v0.1.1 deploys the attested files from that GitHub release
 # (hash-checked against its SHA256SUMS); otherwise a local build.
 REPO="${REPO:-phoenix-2203/afterhours}"
 if [ -n "${RELEASE:-}" ]; then
