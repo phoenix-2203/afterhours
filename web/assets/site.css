@@ -399,3 +399,40 @@ footer a { display: block; text-decoration: none; padding: 3px 0; }
   header.top, footer, .tabs, .btns, .icon-btn { display: none !important; }
   .report { box-shadow: none; }
 }
+
+/* ======================================================================
+   Premium black (Obsidian + Lacquer) and Clash Display, Dec 2026.
+   Obsidian: the deepest black, glass-lit top edges, warm gold light from
+   above, grain. Lacquer: glossy card sheen, gold hairlines on key figures,
+   a spotlight behind headlines. Clash Display for headlines and big
+   numbers; Geist stays for reading text.
+   ====================================================================== */
+@font-face { font-family: "Clash Display"; src: url("fonts/clash-display-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Clash Display"; src: url("fonts/clash-display-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+:root { --display: "Clash Display", "Geist", system-ui, sans-serif;
+  --gold: linear-gradient(180deg, #F9E3A6 0%, #E6B866 45%, #B98336 100%);
+  --sheen: none; --lift: inset 0 1px 0 rgba(255,255,255,.7); }
+:root[data-theme="dark"] {
+  --bg: #050506; --bg-2: #0B0B0D; --card: #101013; --field: #08080A; --chip: #17171B;
+  --line: rgba(255,255,255,.075); --hair: rgba(255,255,255,.05);
+  --btn: linear-gradient(180deg, #F9E3A6 0%, #E6B866 45%, #C28A3A 100%);
+  --sheen: linear-gradient(160deg, #17171C 0%, #0C0C0F 55%, #111115 100%);
+  --lift: inset 0 1px 0 rgba(255,255,255,.07);
+  --shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 40px 80px -40px rgba(0,0,0,.95);
+}
+:root[data-theme="dark"] body { background:
+  radial-gradient(60% 520px at 50% -120px, rgba(230,184,102,.14), transparent 70%),
+  radial-gradient(40% 380px at 12% 0, rgba(255,255,255,.04), transparent 70%), var(--bg) no-repeat; }
+:root[data-theme="dark"] body::after { opacity: .07; }
+h1, h2, h3, .display { font-family: var(--display); }
+h1 { font-weight: 500; letter-spacing: -.025em; line-height: 1.0; }
+h2 { font-weight: 500; letter-spacing: -.02em; }
+h3 { font-weight: 500; letter-spacing: -.005em; }
+.gold-text, h1 .soft-gold { background: var(--gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-theme="light"] .gold-text { background: linear-gradient(180deg, #C9893A, #8E5512); -webkit-background-clip: text; background-clip: text; }
+.stats b, .kpis b, .big-num, .mini b, .ring-num { font-family: var(--display); font-weight: 500; letter-spacing: -.01em; }
+/* Lacquer surfaces */
+:root[data-theme="dark"] :is(.tile, .card, .window, .proof > div, .kpis > div, .tbl-card, .week, .try-bal, .try-steps > li, .calc, .callout, .quote-wrap, .faq details, .dash) {
+  background-image: var(--sheen); box-shadow: var(--shadow); }
+:root[data-theme="dark"] .btn.solid { box-shadow: 0 10px 30px -12px rgba(230,184,102,.55), inset 0 1px 0 rgba(255,255,255,.45); border-color: transparent; }
+:root[data-theme="dark"] .gold-edge { border-color: rgba(230,184,102,.28) !important; }
