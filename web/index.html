@@ -34,7 +34,7 @@
     </nav>
     <div class="right">
       <button class="icon-btn" id="theme" aria-label="Switch light or dark mode">◐</button>
-      <a class="btn solid" href="app/" style="padding:9px 16px;font-size:15px">Live pool</a>
+      <a class="btn solid" href="app/#try" style="padding:9px 16px;font-size:15px">Try it</a>
     </div>
   </div>
 </header>
@@ -42,12 +42,12 @@
 <main id="main">
 <section class="hero center">
   <div class="wrap">
-    <p class="eyebrow"><span class="dot pulse"></span><span>Live on Stellar testnet<span class="eb-more"> · <span id="ledger">ledger …</span> · release v0.1.1</span></span></p>
+    <p class="eyebrow"><span class="dot pulse"></span><span>Live on Stellar testnet<span class="eb-more"> · <span id="ledger">ledger …</span> · release v0.1.2</span></span></p>
     <h1>Cash after hours.<br><span class="soft">Without selling a share.</span></h1>
     <p class="lede">Borrow USDC against tokenized money-market fund shares in seconds, even on a Sunday, and keep the yield. Repay by Monday, or the fund redeems only what you owe.</p>
     <div class="btns">
-      <a class="btn solid" href="#calculator">Price a weekend</a>
-      <a class="btn" href="app/">See the live pool</a>
+      <a class="btn solid" href="app/#try">Try it with your wallet</a>
+      <a class="btn" href="#calculator">Price a weekend</a>
     </div>
 
     <div class="stage" id="calculator">
@@ -202,9 +202,9 @@
     <div class="sec-h" data-reveal><h2>Every claim is a test and a transaction. <span class="soft">Check them yourself.</span></h2></div>
     <div class="proof" data-stagger>
       <div><b id="pf-solv">—</b><p>Live solvency of the testnet pool, read from its own <span class="mono">solvency()</span> just now.</p></div>
-      <div><b id="s-checks">38/38</b><p>recorded testnet transactions re-checked on public RPC by one read-only script.</p></div>
-      <div><b id="s-tests">124</b><p>tests, plus two fuzzers: one with a hostile issuer and oracle.</p></div>
-      <div><b>v0.1.1</b><p>built and attested by GitHub Actions; the code on testnet matches the <a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.1">release</a> byte for byte.</p></div>
+      <div><b id="s-checks">45/45</b><p>recorded testnet transactions re-checked on public RPC by one read-only script.</p></div>
+      <div><b id="s-tests">129</b><p>tests, plus two fuzzers: one with a hostile issuer and oracle.</p></div>
+      <div><b>v0.1.2</b><p>built and attested by GitHub Actions; the code on testnet matches the <a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.2">release</a> byte for byte.</p></div>
     </div>
     <pre class="cmd">git clone https://github.com/phoenix-2203/afterhours && cd afterhours
 ./scripts/verify.sh   <span class="c"># every test, then every recorded transaction on testnet</span></pre>
@@ -219,7 +219,7 @@
       <details><summary>What happens if the fund's price moves or the signers go quiet?</summary><p>New lending needs a fresh price signed by 2 of 3 keys, inside a $0.995 to $1.05 band. At maturity the pool redeems with a 0.5% buffer; without a usable price it redeems the whole pledge and refunds the excess in USDC. A shortfall hits a first-loss reserve first, then that window's lenders, and is recorded on-chain.</p></details>
       <details><summary>What if the issuer freezes the pool or claws shares back?</summary><p>Those are the issuer's legal controls and the pool respects them. <span class="mono">sync()</span> detects either and pauses new lending; repayment keeps working; a clawback is shared pro rata, and even a clawback of every pledged share can't lock lenders in.</p></details>
       <details><summary>Can an AI agent run off with the money?</summary><p>Its drawer key can only draw up to the line's limit and only to payees the holder approved. A new payee needs the holder and waits 24 hours, or, with a post-quantum guardian, an ML-DSA-65 signature no classical key can forge.</p></details>
-      <details><summary>Why is there no "connect wallet" button?</summary><p>The fund token is permissioned: only wallets its issuer approves can hold it. To try borrowing yourself, run <span class="mono">deploy.sh</span>; you become the issuer of your own test fund and approve your own wallets.</p></details>
+      <details><summary>Can I try it myself?</summary><p>Yes, on testnet, with the Varial wallet (formerly Freighter). The fund token is permissioned, so <a href="app/#try">the Try it page</a> starts with a test faucet that approves your wallet as a holder and sends test fund shares and test USDC, once a day. Then you lend into the coming window, open a standby line, draw, repay and get every share back. Prefer a terminal? <span class="mono">deploy.sh</span> makes you the issuer of your own test fund.</p></details>
       <details><summary>Is it audited?</summary><p>No. It is a hackathon prototype on testnet, tested with unit tests, two randomised fuzzers and full end-to-end runs. RISK.md maps it to the SDF's DeFi security standards.</p></details>
     </div>
   </div>
@@ -229,7 +229,7 @@
 <div class="cta">
   <div class="wrap">
     <h2 style="margin-inline:auto">Your fund is on-chain around the clock. <span class="soft">Now its cash is too.</span></h2>
-    <div class="btns"><a class="btn solid" href="app/">Open the live pool</a><a class="btn" href="https://github.com/phoenix-2203/afterhours">Read the code</a></div>
+    <div class="btns"><a class="btn solid" href="app/#try">Try it with your wallet</a><a class="btn" href="app/">Open the live pool</a><a class="btn" href="https://github.com/phoenix-2203/afterhours">Read the code</a></div>
   </div>
 </div>
 
@@ -237,7 +237,7 @@
   <div class="wrap cols">
     <div><img src="assets/wordmark-light.svg" alt="Afterhours" height="20" data-mark style="display:block;margin-bottom:14px"><p style="margin:0">Testnet prototype for Stellar Hacks: Full Orbit (December 2026), built by ph0enix. Unaudited. Not for real funds.</p></div>
     <div><h5>Project</h5><a href="https://github.com/phoenix-2203/afterhours">Repository</a><a href="https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md">Claims and evidence</a><a href="https://github.com/phoenix-2203/afterhours/blob/main/RISK.md">Risk disclosure</a><a href="https://github.com/phoenix-2203/afterhours/blob/main/AGENTS.md">AGENTS.md</a></div>
-    <div><h5>Live</h5><a href="app/">Pool, Monday Report, issuer view</a><a id="f-pool" href="#">Pool contract on StellarExpert</a><a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.1">Attested release</a></div>
+    <div><h5>Live</h5><a href="app/">Pool, Monday Report, issuer view</a><a id="f-pool" href="#">Pool contract on StellarExpert</a><a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.2">Attested release</a></div>
     <div><h5>Data</h5><p style="margin:0">Mainnet data from Stellar Horizon. Testnet reads from Soroban RPC. BENJI is a Franklin Templeton fund; this project is not affiliated with it.</p></div>
   </div>
 </footer>

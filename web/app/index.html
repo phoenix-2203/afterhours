@@ -30,19 +30,60 @@
 
 <main id="main" class="wrap">
   <div class="page-h">
-    <p class="eyebrow"><span class="dot"></span>Testnet · read straight from the contract, no wallet needed</p>
-    <h2>The pool, <span class="soft">right now.</span></h2>
-    <p class="muted" style="max-width:760px">Every number here comes from simulating the contract's own views (<span class="mono">solvency()</span>, <span class="mono">capacity()</span>, <span class="mono">config()</span>) against Soroban testnet RPC in your browser. Contract: <a id="pool-link" class="mono" href="#">…</a> · built from release <a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.1" class="mono">v0.1.1</a>.</p>
+    <p class="eyebrow"><span class="dot"></span>Testnet · try it with your wallet, or just watch the live pool</p>
+    <h2>Try it yourself. <span class="soft">Or watch the pool.</span></h2>
+    <p class="muted" style="max-width:760px">Everything runs on Stellar testnet from your browser: your wallet signs, and every number comes from simulating the contract's own views (<span class="mono">solvency()</span>, <span class="mono">capacity()</span>, <span class="mono">config()</span>) against Soroban testnet RPC in your browser. Contract: <a id="pool-link" class="mono" href="#">…</a> · built from release <a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.2" class="mono">v0.1.2</a>.</p>
   </div>
 
   <div class="tabs" role="tablist" aria-label="Views">
-    <button role="tab" aria-selected="true" aria-controls="t-pool" id="b-pool">Live pool</button>
+    <button role="tab" aria-selected="true" aria-controls="t-try" id="b-try">Try it with a wallet</button>
+    <button role="tab" aria-selected="false" aria-controls="t-pool" id="b-pool">Live pool</button>
     <button role="tab" aria-selected="false" aria-controls="t-report" id="b-report">Monday Report</button>
     <button role="tab" aria-selected="false" aria-controls="t-issuer" id="b-issuer">Issuer view</button>
     <button role="tab" aria-selected="false" aria-controls="t-agents" id="b-agents">For agents</button>
   </div>
 
-  <div class="panel" role="tabpanel" id="t-pool" aria-labelledby="b-pool">
+  <div class="panel" role="tabpanel" id="t-try" aria-labelledby="b-try">
+    <section id="try" class="try">
+      <div class="try-intro">
+        <div>
+          <h3 style="margin:0 0 6px">Borrow against fund shares, from your own wallet</h3>
+          <p class="muted" style="margin:0;max-width:720px">Eight steps on Stellar testnet with the <a href="https://varialwallet.com/" target="_blank" rel="noopener">Varial</a> wallet (formerly Freighter), about 5 minutes plus the wait for the window's cutoff. You play both sides: you lend into the coming window, then borrow from it against permissioned test fund shares. Before your wallet opens, every step shows what you'll sign and the fee. Testnet only: nothing here is real money.</p>
+        </div>
+        <div class="try-bal" id="try-bal" hidden></div>
+      </div>
+      <ol class="try-steps">
+        <li id="ts-1" data-state="active"><div class="ts-h"><b>Connect your wallet</b><span class="ts-note"></span></div>
+          <p class="muted">Varial (formerly Freighter) browser extension, with its network set to <b>Testnet</b>. <a id="try-addr" class="mono" href="#" hidden></a></p>
+          <div class="btns"><button class="btn solid" type="button" id="try-connect">Connect Varial</button></div><div class="ts-msg"></div></li>
+        <li id="ts-2" data-state="locked"><div class="ts-h"><b>Get free test XLM</b><span class="ts-note"></span></div>
+          <p class="muted">Stellar's public Friendbot creates and funds your testnet account, to pay network fees.</p>
+          <div class="btns"><button class="btn solid" type="button" id="try-fund">Fund with Friendbot</button></div><div class="ts-msg"></div></li>
+        <li id="ts-3" data-state="locked"><div class="ts-h"><b>Get test fund shares and test USDC</b><span class="ts-note"></span></div>
+          <p class="muted">Add trustlines for the two test assets, then claim from the test transfer agent's faucet: it approves your wallet as a fund holder (shares are permissioned, like a real money-market fund) and sends 1,000 TMMF and 2,000 TUSDC.</p>
+          <div class="btns"><button class="btn solid" type="button" id="try-assets">Get test assets</button></div><div class="ts-msg"></div></li>
+        <li id="ts-4" data-state="locked"><div class="ts-h"><b>Lend into the coming window</b><span class="ts-note"></span></div>
+          <p class="muted">Lenders fund one window at a time, each ending at the fund's cutoff (every 10 minutes on this testnet calendar, daily in production).</p>
+          <div class="try-row"><label>Amount <input id="try-lend" inputmode="decimal" value="1000"> TUSDC</label><button class="btn solid" type="button" id="try-lend-btn">Lend</button></div><div class="ts-msg"></div></li>
+        <li id="ts-5" data-state="locked"><div class="ts-h"><b>Open a standby line against your shares</b><span class="ts-note"></span></div>
+          <p class="muted">Pledge your TMMF, reserve USDC for this window, pay a small commitment fee. <span id="try-limit-note"></span></p>
+          <div class="try-row"><label>Limit <input id="try-limit" inputmode="decimal" value="250"> TUSDC</label><button class="btn solid" type="button" id="try-open">Open line</button></div><div class="ts-msg"></div></li>
+        <li id="ts-6" data-state="locked"><div class="ts-h"><b>Draw</b><span class="ts-note"></span></div>
+          <p class="muted">Cash arrives in seconds, at any hour, while the fund itself is closed until its next cutoff.</p>
+          <div class="try-row"><label>Amount <input id="try-draw" inputmode="decimal" value="250"> TUSDC</label><button class="btn solid" type="button" id="try-draw-btn">Draw</button></div><div class="ts-msg"></div></li>
+        <li id="ts-7" data-state="locked"><div class="ts-h"><b>Repay and get every share back</b><span class="ts-note"></span></div>
+          <p class="muted">Interest is per second. <span id="try-owed" class="mono"></span></p>
+          <div class="btns"><button class="btn solid" type="button" id="try-repay">Repay</button></div><div class="ts-msg"></div></li>
+        <li id="ts-8" data-state="locked"><div class="ts-h"><b>After the cutoff: withdraw as the lender</b><span class="ts-note"></span></div>
+          <p class="muted">Your money back plus the window's fees, less the first-loss reserve's slice.</p>
+          <div class="btns"><button class="btn solid" type="button" id="try-withdraw">Withdraw</button></div><div class="ts-msg"></div></li>
+      </ol>
+      <div id="try-log-wrap" hidden><h4 style="margin:26px 0 8px">Your transactions</h4><ul class="try-log" id="try-log"></ul></div>
+      <p class="muted" style="font-size:13px;margin-top:22px">Start over with a fresh window: <button class="linkbtn" type="button" id="try-reset">reset this page's memory</button>. Prefer a terminal or an AI agent? See <a href="#agents">For agents</a>.</p>
+    </section>
+  </div>
+
+  <div class="panel" role="tabpanel" id="t-pool" aria-labelledby="b-pool" hidden>
     <div class="kpis">
       <div><span>USDC held by the pool</span><b class="usd" id="k-held">—</b></div>
       <div><span>Owed to lenders and reserve</span><b id="k-owed">—</b></div>
@@ -80,7 +121,7 @@
     <div class="tbl-card scroll"><table class="tbl">
       <thead><tr><th>Control</th><th>What the pool does about it</th><th>Command (testnet, transfer agent operator key)</th></tr></thead>
       <tbody>
-        <tr><td>Approve a wallet (KYC)</td><td>Only approved holders can borrow; the pool itself must be approved to hold shares.</td><td class="mono" style="font-size:13px">stellar contract invoke --id $AGENT --source ah4-operator -- set_authorized --addr G… --authorize true</td></tr>
+        <tr><td>Approve a wallet (KYC)</td><td>Only approved holders can borrow; the pool itself must be approved to hold shares.</td><td class="mono" style="font-size:13px">stellar contract invoke --id $AGENT --source ah5-operator -- set_authorized --addr G… --authorize true</td></tr>
         <tr><td>Freeze a wallet or the pool</td><td>A frozen pool pauses new lending on the next <span class="mono">sync()</span>; a frozen holder's returned shares are kept for them to claim, and keep earning dividends meanwhile.</td><td class="mono" style="font-size:13px">… set_authorized --addr C… --authorize false</td></tr>
         <tr><td>Claw back shares</td><td><span class="mono">sync()</span> reports the missing shares, pauses new lending, and shares the loss pro rata.</td><td class="mono" style="font-size:13px">… clawback --from C… --amount 100000000</td></tr>
         <tr><td>Pay a dividend as new shares</td><td>Goes to whoever pledged the shares, through the pooled index.</td><td class="mono" style="font-size:13px">… pay_dividend --holders '["C…"]' --rate_ppb 100000</td></tr>
@@ -107,7 +148,7 @@ stellar afterhours repay 7 251</pre>
   "command": "python3",
   "args": ["agent/mcp_server.py"],
   "env": { "NETWORK": "testnet",
-           "AFTERHOURS_DRAWER": "ah4-drawer" }
+           "AFTERHOURS_DRAWER": "ah5-drawer" }
 }</pre>
       </div>
     </div>
@@ -120,7 +161,9 @@ stellar afterhours repay 7 251</pre>
 </footer>
 
 <script src="../assets/vendor/stellar-sdk.min.js" defer></script>
+<script src="../assets/vendor/varial-sdk.min.js" defer></script>
 <script src="../assets/common.js" defer></script>
+<script src="../assets/wallet.js" defer></script>
 <script src="../assets/app.js" defer></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
   const HORIZON_TEST = "https://horizon-testnet.stellar.org";
 
   // ---- tabs ----
-  const tabs = ["pool", "report", "issuer", "agents"];
+  const tabs = ["try", "pool", "report", "issuer", "agents"];
   function show(name) {
     tabs.forEach((t) => {
       $("b-" + t).setAttribute("aria-selected", t === name);

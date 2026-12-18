@@ -320,6 +320,42 @@ footer a { display: block; text-decoration: none; padding: 3px 0; }
 .lg { display: inline-block; width: 18px; height: 8px; border-radius: 4px; margin-right: 7px; vertical-align: 1px; }
 .lg.desk { background: color-mix(in srgb, var(--ink) 55%, transparent); } .lg.ah { background: linear-gradient(90deg, var(--gold-2), var(--gold-1)); } .lg.now { width: 3px; height: 12px; background: var(--amber); }
 
+
+/* ---- Try it with a wallet ---- */
+.try-intro { display: flex; gap: 24px; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; margin-bottom: 22px; }
+.try-bal { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--sub); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
+.try-bal b { color: var(--ink); font-weight: 500; }
+.try-steps { list-style: none; counter-reset: ts; margin: 0; padding: 0; display: grid; gap: 10px; }
+.try-steps > li { counter-increment: ts; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px 18px 64px; transition: opacity .2s, border-color .2s; }
+.try-steps > li::before { content: counter(ts); position: absolute; left: 20px; top: 17px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 500 13px var(--mono); border: 1px solid var(--line); color: var(--sub); }
+.try-steps > li[data-state="active"] { border-color: color-mix(in srgb, var(--amber) 60%, var(--line)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 12%, transparent); }
+.try-steps > li[data-state="active"]::before { background: var(--btn); color: var(--btn-text); border-color: transparent; }
+.try-steps > li[data-state="done"]::before { content: "✓"; color: var(--good); border-color: color-mix(in srgb, var(--good) 50%, var(--line)); }
+.try-steps > li[data-state="locked"] { opacity: .55; }
+.try-steps > li[data-state="done"] > p, .try-steps > li[data-state="done"] > .btns, .try-steps > li[data-state="done"] > .try-row,
+.try-steps > li[data-state="locked"] > .btns, .try-steps > li[data-state="locked"] > .try-row { display: none; }
+.ts-h { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; flex-wrap: wrap; }
+.ts-h b { font-weight: 500; font-size: 17px; letter-spacing: -.01em; }
+.ts-note { font-size: 13.5px; color: var(--sub); }
+.try-steps p { margin: 6px 0 12px; }
+.try-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.try-row label { display: flex; gap: 8px; align-items: center; font-size: 15px; color: var(--sub); }
+.try-row input { width: 120px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 500 15px var(--mono); }
+.ts-msg:empty { display: none; }
+.ts-msg { margin-top: 12px; font-size: 14.5px; line-height: 1.5; }
+.ts-msg.ok { color: var(--good); } .ts-msg.bad { color: var(--bad); }
+.ts-msg.review { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; color: var(--ink); }
+.ts-msg.review ul { margin: 8px 0; padding-left: 18px; } .ts-msg.review li { margin: 4px 0; }
+.ts-msg.review p { margin: 6px 0 12px; font-size: 13.5px; }
+.btn.ghost { border-color: transparent; color: var(--sub); }
+.spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: var(--amber); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.try-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.try-log li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 6px 0; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+@media (max-width: 520px) { .try-steps > li { padding: 16px 14px 16px 52px; } .try-steps > li::before { left: 12px; } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
 @media (max-width: 1180px) {
   .stage { height: auto; } .dash, .chip { display: none; } .stage .quote-wrap { position: relative; margin: 0 auto; right: auto; }
 }
