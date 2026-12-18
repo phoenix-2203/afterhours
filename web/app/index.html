@@ -80,8 +80,8 @@
     <div class="scroll"><table class="tbl" style="margin-top:6px">
       <thead><tr><th>Control</th><th>What the pool does about it</th><th>Command (testnet, transfer agent operator key)</th></tr></thead>
       <tbody>
-        <tr><td>Approve a wallet (KYC)</td><td>Only approved holders can borrow; the pool itself must be approved to hold shares.</td><td class="mono" style="font-size:13px">stellar contract invoke --id $AGENT --source ah3-operator -- set_authorized --addr G… --authorize true</td></tr>
-        <tr><td>Freeze a wallet or the pool</td><td>A frozen pool pauses new lending on the next <span class="mono">sync()</span>; a frozen holder's returned shares are held for them to claim.</td><td class="mono" style="font-size:13px">… set_authorized --addr C… --authorize false</td></tr>
+        <tr><td>Approve a wallet (KYC)</td><td>Only approved holders can borrow; the pool itself must be approved to hold shares.</td><td class="mono" style="font-size:13px">stellar contract invoke --id $AGENT --source ah4-operator -- set_authorized --addr G… --authorize true</td></tr>
+        <tr><td>Freeze a wallet or the pool</td><td>A frozen pool pauses new lending on the next <span class="mono">sync()</span>; a frozen holder's returned shares are kept for them to claim, and keep earning dividends meanwhile.</td><td class="mono" style="font-size:13px">… set_authorized --addr C… --authorize false</td></tr>
         <tr><td>Claw back shares</td><td><span class="mono">sync()</span> reports the missing shares, pauses new lending, and shares the loss pro rata.</td><td class="mono" style="font-size:13px">… clawback --from C… --amount 100000000</td></tr>
         <tr><td>Pay a dividend as new shares</td><td>Goes to whoever pledged the shares, through the pooled index.</td><td class="mono" style="font-size:13px">… pay_dividend --holders '["C…"]' --rate_ppb 100000</td></tr>
       </tbody>
@@ -107,7 +107,7 @@ stellar afterhours repay 7 251</pre>
   "command": "python3",
   "args": ["agent/mcp_server.py"],
   "env": { "NETWORK": "testnet",
-           "AFTERHOURS_DRAWER": "ah3-drawer" }
+           "AFTERHOURS_DRAWER": "ah4-drawer" }
 }</pre>
       </div>
     </div>

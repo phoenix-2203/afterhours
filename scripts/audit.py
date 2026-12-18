@@ -85,6 +85,11 @@ def doc_checks(facts: dict) -> None:
         other = sorted(set(re.findall(r"\bv\d+\.\d+\.\d+\b", text)) - {rel})
         check(f"{f} names only the deployed release ({rel})", not other, f"also names {other}")
     readme = (ROOT / "README.md").read_text()
+    prefix = dep["accounts"]["admin"]["alias"].rsplit("-", 1)[0]
+    for f in ["web/app/index.html", "agent/mcp_server.py", "README.md", "AGENTS.md"]:
+        aliases = set(re.findall(r"\b(ah\d*)-(?:operator|drawer|holder|admin|issuer|lp|payee)\b", (ROOT / f).read_text()))
+        check(f"{f} uses the deployed key-alias prefix ({prefix})", aliases <= {prefix, "ah"},
+              f"uses {sorted(aliases)}")
     for key, cid in dep["contracts"].items():
         check(f"README links the deployed {key}", cid in readme, f"{cid} missing")
     runs = ""
