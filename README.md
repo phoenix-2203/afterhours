@@ -169,7 +169,7 @@ Every number on the site is read live: BENJI from Horizon, the pool by simulatin
 
 **Try it from your own wallet.** Before the wallet opens, each step shows what will be signed and the network fee:
 
-![Try it page: steps 1 to 3 done (wallet connected, funded, test assets claimed), step 4 showing the review before lending 1,000 TUSDC into the window ending at the next cutoff, with the network fee and a Sign in wallet button](docs/screens/try-it.png)
+![Try it page in dark mode: setup and lending done, step 5 open with the review of what signing does (pledge 1,000 TMMF, reserve 250 TUSDC, commitment fee) and the network fee before the wallet opens; on the right, test balances, a live countdown to the window cutoff, and a plain-language explainer](docs/screens/try-it.png)
 
 | Landing (light) | Landing (dark) |
 |---|---|

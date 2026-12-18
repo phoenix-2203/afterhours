@@ -1,6 +1,6 @@
 # Afterhours brand kit
 
-**The logo is the name.** "afterhours" in lowercase Geist semibold, letter spacing tightened by 28/1000 em and converted to outlines, so no font is needed. No symbol. Where a square is needed (app icon, avatar, favicon), the name is stacked: "after" over "hours".
+**The logo is the name.** "afterhours" in lowercase Clash Display Medium, letter spacing tightened by 20/1000 em and converted to outlines, so no font is needed. No symbol. Where a square is needed (app icon, avatar, favicon), the name is stacked: "after" over "hours".
 
 | File | Use |
 | --- | --- |
@@ -17,22 +17,26 @@
 
 Rules: keep the wordmark one colour (ink, porcelain, black or white). Gold is for the interface, not the logo. Leave clear space of at least the height of the "h" on every side. Don't retype the name in a font as a stand-in; use the files.
 
-## Colours ("Night desk")
+## Colours ("Obsidian and lacquer")
 
-Calm and global: warm neutrals and one honey-gold accent, used sparingly.
+Premium black with one gold accent. Dark mode is the main look; light mode keeps the same gold on porcelain.
 
 | Name | Light | Dark |
 | --- | --- | --- |
-| Canvas | `#F7F6F2` | `#09090B` |
-| Card | `#FFFFFF` | `#131316` |
+| Canvas | `#F7F6F2` | `#050506`, with a warm gold light from the top and fine grain |
+| Card | `#FFFFFF` | lacquer sheen `#17171C` → `#0C0C0F` → `#111115`, glass top edge `rgba(255,255,255,.06)` |
 | Ink | `#121316` | `#F2F0EB` |
 | Secondary text | `#62656D` | `#8D8C93` |
-| Gold (live state, the fund side, actions) | `#9A5B13` text, `#D9A04A` fills | `#E6B866` |
+| Gold (live state, the fund side, actions) | `#9A5B13` text, `#D9A04A` fills | metallic `#F9E3A6` → `#E6B866` → `#B98336` |
 | USDC | `#2775CA` | `#6AA6EC` |
 | Good / bad (outcomes only) | `#0F7A55` / `#B4302C` | `#46C997` / `#FF7A72` |
 
-The main button is ink in light mode and a gold gradient in dark mode.
+The main button is ink in light mode and metallic gold in dark mode. Gold hairlines mark the key figure on a screen; gold text marks one phrase per headline at most.
 
 ## Type
 
-Geist (headlines at weight 400, body) and Geist Mono (numbers, code), self-hosted from Fontsource under the SIL Open Font License (see `web/assets/fonts/`). The wordmark is Geist 600 converted to outlines.
+Clash Display (Indian Type Foundry, ITF Free Font License) for headlines and big figures; Geist for reading text and Geist Mono for numbers in tables and code (Vercel, SIL Open Font License). All self-hosted (see `web/assets/fonts/`). The wordmark is Clash Display Medium converted to outlines.
+
+## Icons
+
+[Lucide](https://lucide.dev) (ISC licence), inlined as SVG at 1.75 stroke.
