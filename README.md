@@ -18,9 +18,9 @@ Tokenized funds such as BENJI trade on Stellar around the clock, but turning sha
 
 Built for **Stellar Hacks: Full Orbit** (Stellar Development Foundation, DoraHacks, December 2026).
 
-![The Afterhours landing page: "The fund closed for the weekend. Cash didn't." beside a live mainnet meter showing 2,030 BENJI issuer payouts last weekend, 1,411 approved holders and 0 BENJI in any smart contract](docs/screens/landing-light.png)
+![The Afterhours landing page: "Cash after hours. Without selling a share." above a live quote card for borrowing USDC against fund shares until Monday](docs/screens/landing-light.png)
 
-*The landing page. The meter reads BENJI's holders, supply and contract holdings live from Stellar Horizon; the weekend count comes from [`scripts/mainnet_proof.py`](scripts/mainnet_proof.py).*
+*The landing page. The quote card uses the contract's own formulas; below it, BENJI's holders, supply and contract holdings are read live from Stellar Horizon, and the weekend count comes from [`scripts/mainnet_proof.py`](scripts/mainnet_proof.py).*
 
 ---
 
@@ -168,7 +168,7 @@ Every number on the site is read live: BENJI from Horizon, the pool by simulatin
 
 | Landing (light) | Landing (dark) |
 |---|---|
-| ![Landing page in light mode with the live BENJI meter](docs/screens/landing-light.png) | ![The same landing page in dark mode](docs/screens/landing-dark.png) |
+| ![Landing page in light mode](docs/screens/landing-light.png) | ![The same landing page in dark mode](docs/screens/landing-dark.png) |
 | **Weekend calculator:** both endings, the contract's formulas | **Replay of the real testnet run**, every step linked |
 | ![Calculator: 250,000 USDC for 62 hours, 300,000 shares pledged; repay $250,070.78 or the fund redeems 251,328 shares and 48,672 come back](docs/screens/calculator.png) | ![Receipt listing 13 real testnet steps with transaction links and a LENDERS PAID stamp](docs/screens/replay.png) |
 | **Live pool,** read from `solvency()` | **Monday Report,** generated from the contract |
