@@ -322,6 +322,9 @@ footer a { display: block; text-decoration: none; padding: 3px 0; }
 
 
 /* ---- Try it with a wallet ---- */
+.try-again { display: flex; gap: 18px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 14px; padding: 18px 20px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--good) 45%, var(--line)); background: color-mix(in srgb, var(--good) 7%, var(--card)); }
+.try-again[hidden] { display: none; }
+.warn { color: var(--bad); font-weight: 500; }
 .try-intro { display: flex; gap: 24px; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; margin-bottom: 22px; }
 .try-bal { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--sub); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
 .try-bal b { color: var(--ink); font-weight: 500; }

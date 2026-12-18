@@ -417,12 +417,12 @@
     const myUnits = m.window ? BigInt(await read(dep.contracts.afterhours, "lp_units", [U64(m.window), A(addr)])) : 0n;
 
     // Step 4: lend
-    if (m.window && myUnits > 0n) {
+    if (m.window && (myUnits > 0n || m.withdrawn)) {
       setStep(4, "done", `Lent into the window ending ${AH.utc(m.window)}`);
     } else {
       setStep(4, "active", w.wait ? `Next window opens to new loans in ${w.wait} s` : `Window ends ${AH.utc(w.cutoff)}: ${Math.floor(w.left / 60)} min ${w.left % 60} s left to lend and borrow`);
     }
-    $("try-lend-btn").disabled = !!w.wait;
+    $("try-lend-btn").disabled = !!w.wait || !!(m.window && (myUnits > 0n || m.withdrawn));
 
     // Step 5: open a line in the same window
     let line = null;
@@ -443,7 +443,7 @@
 
     // Step 6: draw
     const drawn = line ? BigInt(line.drawn) : 0n;
-    if (lineLive && m.advance) setStep(6, "done", `Drew ${units(drawn)} TUSDC · advance #${m.advance}`);
+    if (lineLive && m.advance) setStep(6, "done", `Drew ${units(drawn)} of ${units(line.limit)} TUSDC · advance #${m.advance}${drawn >= BigInt(line.limit) ? " · line fully used" : ""}`);
     else if (lineLive) {
       setStep(6, t < Number(line.maturity) ? "active" : "locked", t < Number(line.maturity) ? "" : "Line matured before a draw.");
       if (!$("try-draw").dataset.touched) $("try-draw").value = (BigInt(line.limit) / U).toString();
@@ -456,7 +456,8 @@
     const st = adv ? (Array.isArray(adv.status) ? adv.status[0] : String(adv.status)) : null;
     if (adv && st === "Repaid") setStep(7, "done", "Repaid. Every pledged share is back in your wallet.");
     else if (adv && st === "Active") {
-      setStep(7, "active");
+      const late = t >= Number(adv.maturity);
+      setStep(7, "active", late ? '<span class="warn">Past the deadline.</span> Repay now: until someone triggers the redemption, repaying still closes the loan and returns every share.' : `Repay before ${AH.utc(adv.maturity).slice(11)} to keep every share`);
       try { $("try-owed").textContent = units(await read(dep.contracts.afterhours, "owed", [U64(m.advance)]), 4) + " TUSDC owed now"; } catch (e) {}
     } else setStep(7, "locked", adv ? `Advance is ${st}` : "");
 
@@ -464,9 +465,16 @@
     if (m.withdrawn && myUnits === 0n) setStep(8, "done", "Withdrawn with fees.");
     else if (m.window && myUnits > 0n) {
       const left = m.window - t;
-      if (left > 0) setStep(8, "locked", `Opens after the cutoff, in ${Math.floor(left / 60)} min ${left % 60} s (and once every loan in it is closed).`);
+      let open = 0;
+      try { open = Number((await read(dep.contracts.afterhours, "window", [U64(m.window)])).open); } catch (e) {}
+      if (left > 0) setStep(8, "locked", `Opens after the cutoff, in ${Math.floor(left / 60)} min ${left % 60} s, once every loan in the window is closed.`);
+      else if (open > 0) setStep(8, "locked", `The cutoff has passed, but ${open === 1 ? "a loan in this window is" : open + " loans in this window are"} still open${adv && st === "Active" ? " (yours: repay it in step 7)" : ""}. Lenders can withdraw once it closes.`);
       else setStep(8, "active");
     } else setStep(8, "locked");
+
+    // A finished round (or one whose window has passed): offer a fresh start.
+    const finished = (m.withdrawn && myUnits === 0n) || (m.window && t >= m.window && (!adv || st !== "Active") && myUnits === 0n);
+    $("try-again").hidden = !finished;
 
     tick = setTimeout(() => { if (!busy) refresh(); }, 5000);
   }
@@ -488,6 +496,7 @@
     $("try-repay").onclick = repay;
     $("try-withdraw").onclick = withdraw;
     ["try-limit", "try-draw"].forEach((id) => $(id).addEventListener("input", () => { $(id).dataset.touched = "1"; }));
+    $("try-again-btn").onclick = () => { try { localStorage.removeItem(memKey()); } catch (e) {} ["try-limit", "try-draw"].forEach((id) => delete $(id).dataset.touched); refresh(); };
     $("try-reset").onclick = () => { try { localStorage.removeItem(memKey()); } catch (e) {} ["try-limit", "try-draw"].forEach((id) => delete $(id).dataset.touched); refresh(); };
     // Reconnect silently if this site was already allowed in Freighter.
     try {
