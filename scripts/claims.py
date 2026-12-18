@@ -75,7 +75,7 @@ for name, key in (("afterhours (pool)", "afterhours"), ("nav_attestor", "nav_att
     w(f"| {name} | {ex_contract(c[key])} | `{sums.get(key, '')[:16]}…` |")
 w(f"| TMMF (mock gated fund token, SAC) | {ex_contract(c['fund_sac'])} | Stellar Asset Contract |")
 w(f"| TUSDC (mock USDC, SAC) | {ex_contract(c['usdc_sac'])} | Stellar Asset Contract |")
-w("\nCheck a release file yourself: `gh attestation verify afterhours_v0.1.0.wasm -R phoenix-2203/afterhours`.\n")
+w(f"\nCheck a release file yourself: `gh attestation verify afterhours_{rel}.wasm -R phoenix-2203/afterhours`.\n")
 
 ds = demo["steps"] if demo else []
 w("## The product\n")
@@ -109,10 +109,18 @@ rows = [
     ("Prices need 2 of 3 signatures; stale, replayed, reordered or cross-contract prices are rejected",
      ["two_of_three_signatures_accepted", "replayed_nav_rejected", "cross_contract_nav_rejected",
       "stale_nav_blocks_bridge"], None),
+    ("A price outside the band ($0.995 to $1.05) blocks new lending, so even a signer majority can't inflate collateral",
+     ["nav_below_floor_blocks_bridge", "nav_above_ceiling_blocks_lending"], None),
+    ("If the price signers go silent, a missed deadline still settles: the whole pledge is redeemed and the excess refunded in USDC",
+     ["mature_without_fresh_nav_still_closes"], None),
+    ("Even a clawback of every pledged share can't lock lenders in",
+     ["mature_after_total_clawback_closes_advance"], None),
     ("Only issuer-approved wallets can borrow; no trustline counts as unapproved",
      ["unauthorized_holder_cannot_bridge", "no_trustline_counts_as_unauthorized"], None),
     ("Issuer freeze or clawback is detected and pauses new lending",
      ["issuer_freeze_pauses_pool", "clawback_shortfall_written_down"], None),
+    ("Shares kept for a frozen holder still earn dividends and share clawbacks pro rata",
+     ["frozen_holder_shares_held_for_claim", "frozen_holders_kept_shares_share_dividends_and_clawbacks"], None),
     ("The admin can only pause; repayment always works",
      ["pause_blocks_new_risk_but_not_repayment", "only_admin_can_pause"], None),
     ("Per-second fees with a 1-hour minimum that can't be dodged",
@@ -125,6 +133,8 @@ rows = [
      ["solvency_reports_each_window", "closed_window_drops_off_solvency_report"], None),
     ("Random sequences never break solvency, coverage or lender repayment",
      ["fuzz_invariants_hold_across_random_sequences"], None),
+    ("With a hostile issuer and oracle (clawbacks, freezes, price swings, silent signers, pauses) no funds are ever locked",
+     ["fuzz_hostile_issuer_and_oracle_never_lock_funds"], None),
 ]
 for i, (claim, ts, pat) in enumerate(rows, 1):
     w(f"| {i} | {claim} | {tcell(ts)} | {tx_link(ds, pat) if pat else 'unit test'} |")
@@ -140,6 +150,8 @@ if pq:
          ["guardian_is_set_once"], r"attaches ML-DSA-65"),
         ("After that, even the holder's own classical key can't add a payee",
          ["guardian_blocks_classical_payee_proposals"], r"classical key"),
+        ("Attaching a guardian cancels a payee proposed earlier with the classical key",
+         ["guardian_cancels_payee_proposed_before_it"], None),
         ("A tampered guardian signature is rejected by the host",
          ["pq_tampered_signature_rejected"], r"tampered"),
         ("A guardian-signed payee works at once, submitted by any account",

@@ -2,51 +2,51 @@
   "steps": [
     {
       "step": "mint TUSDC",
-      "tx": "a4f1cc3d2a3371e86b4c58e4a6fb53af37777babde95bb3bec3024e83c3cea09",
+      "tx": "2c59975ed149bb993defc6dd3a1e4bbe4cd1a57afb3dc5961191b4a99ffe119d",
       "result": "",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/a4f1cc3d2a3371e86b4c58e4a6fb53af37777babde95bb3bec3024e83c3cea09"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2c59975ed149bb993defc6dd3a1e4bbe4cd1a57afb3dc5961191b4a99ffe119d"
     },
     {
       "step": "mint TUSDC",
-      "tx": "cd930f46728835a881dab0226f4c09bd40e6bdec0ae287567a816200ff9f1bed",
+      "tx": "cf56758ab23c5f5ef0b44f381e55de98838ef58793b66afe2b58775552d30c48",
       "result": "",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/cd930f46728835a881dab0226f4c09bd40e6bdec0ae287567a816200ff9f1bed"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/cf56758ab23c5f5ef0b44f381e55de98838ef58793b66afe2b58775552d30c48"
     },
     {
       "step": "mint TUSDC float to transfer agent",
-      "tx": "1c8788415d71298154976a1ef3369bcc40f2f2d6308d08c5f886b7b5440c19f3",
+      "tx": "0baca6aaa10e5ce5d49529c1b0ff078835cf9bbc930a204cae454c743a1bbd42",
       "result": "",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/1c8788415d71298154976a1ef3369bcc40f2f2d6308d08c5f886b7b5440c19f3"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0baca6aaa10e5ce5d49529c1b0ff078835cf9bbc930a204cae454c743a1bbd42"
     },
     {
       "step": "holder buys 3,000 TMMF at NAV",
-      "tx": "de60e370461dc9d58bece9d86aec3e05d24abeb0cccf20425da519ed55a73697",
+      "tx": "24845b89ee32c53045bf7512a5d477944a475e4f871fac30481dbda20687638f",
       "result": "\"30000000000\"",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/de60e370461dc9d58bece9d86aec3e05d24abeb0cccf20425da519ed55a73697"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/24845b89ee32c53045bf7512a5d477944a475e4f871fac30481dbda20687638f"
     },
     {
       "step": "lp_deposit",
-      "tx": "d989b0f215827858933da7984e4453909bf2a1d7b6c2d495f5a61d28d68ad5ec",
+      "tx": "c2e5614e4a6a3d66a586314ed9f487e7697b50da0dab6dc921eb94ad0b1fb344",
       "result": "\"100000000000000\"",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/d989b0f215827858933da7984e4453909bf2a1d7b6c2d495f5a61d28d68ad5ec"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c2e5614e4a6a3d66a586314ed9f487e7697b50da0dab6dc921eb94ad0b1fb344"
     },
     {
       "step": "bridge",
-      "tx": "b4a0e9539c29e4c51ae19e5387e3da9f0e2aa81348b92f2b19264c5e8c740710",
+      "tx": "db4ad3a6eba6569b4519fa72af2d303b451113b493f86c1aaee493066de96203",
       "result": "1",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/b4a0e9539c29e4c51ae19e5387e3da9f0e2aa81348b92f2b19264c5e8c740710"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/db4ad3a6eba6569b4519fa72af2d303b451113b493f86c1aaee493066de96203"
     },
     {
       "step": "open_line",
-      "tx": "7088d5f7d6df09bf863c6ac1c1fdd21af8cedd6fc627b8f1834fec4d7424c8f7",
+      "tx": "ed82293f809c5b325e0ed6d89fdcc775f27651ab552546a50344367541a0e861",
       "result": "1",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/7088d5f7d6df09bf863c6ac1c1fdd21af8cedd6fc627b8f1834fec4d7424c8f7"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ed82293f809c5b325e0ed6d89fdcc775f27651ab552546a50344367541a0e861"
     },
     {
       "step": "draw (agent key)",
-      "tx": "b3595cae48a873f49bc97a48e80714f9fd4c8a8cd1eb473e6de54e3e90d8ad34",
+      "tx": "dc62d237e02a2a25e66728ddb9822a534b55a82405a34fdb44da39e4607a5fd4",
       "result": "2",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/b3595cae48a873f49bc97a48e80714f9fd4c8a8cd1eb473e6de54e3e90d8ad34"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dc62d237e02a2a25e66728ddb9822a534b55a82405a34fdb44da39e4607a5fd4"
     },
     {
       "step": "draw to unapproved payee",
@@ -54,52 +54,52 @@
     },
     {
       "step": "pay_dividend 0.1%",
-      "tx": "6a9c46bad67d1e99c74b367e031fd3bf2dd526bdc823ae38522ed42e10432688",
+      "tx": "bd987238b39765ecb1b177b4c2c61c071177057a32b8210457613a2fd927bd4f",
       "result": "\"25000000\"",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/6a9c46bad67d1e99c74b367e031fd3bf2dd526bdc823ae38522ed42e10432688"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/bd987238b39765ecb1b177b4c2c61c071177057a32b8210457613a2fd927bd4f"
     },
     {
       "step": "sync",
-      "tx": "0d7203ead8ea82a13b0841aa82fe5966dcbcdcdf888a251e5afcd642116b3192",
+      "tx": "f27b48fd4b5404f619557cb8b96968b72c33ca882455188633f5070390d0b7e2",
       "result": "{\"clawback\":\"0\",\"dividend\":\"25000000\",\"frozen\":false,\"paused\":false}",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/0d7203ead8ea82a13b0841aa82fe5966dcbcdcdf888a251e5afcd642116b3192"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f27b48fd4b5404f619557cb8b96968b72c33ca882455188633f5070390d0b7e2"
     },
     {
       "step": "repay A",
-      "tx": "00a54581130629894da9096c11cdcb358fc49d02f51c253fda26b7e9ee6fd780",
+      "tx": "e794d35e6d8cbd9b4b0056f4ca67236c006cb22bf866f8e1e77989b5a3c96f99",
       "result": "\"5000022832\"",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/00a54581130629894da9096c11cdcb358fc49d02f51c253fda26b7e9ee6fd780"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e794d35e6d8cbd9b4b0056f4ca67236c006cb22bf866f8e1e77989b5a3c96f99"
     },
     {
       "step": "close_line (release unused reservation)",
-      "tx": "54ef98cd0050e90e64d3ea4ca682822d675a8fd1a93cd06890da3bb795b21aec",
+      "tx": "2eddb7b67b5781c1f80dddfea2a8d2e16312b540042cdf28e1f8904a88e3f198",
       "result": "\"0\"",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/54ef98cd0050e90e64d3ea4ca682822d675a8fd1a93cd06890da3bb795b21aec"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2eddb7b67b5781c1f80dddfea2a8d2e16312b540042cdf28e1f8904a88e3f198"
     },
     {
       "step": "mature B: redeem only what is owed",
-      "tx": "c64fee08664f91f1493778dfa77e4c0db737aa500d16560166acc288068a048f",
+      "tx": "1cd4afeb33edfbd609b3bf558fdd3498111d1335cc898bb9ee587812857ff9b0",
       "result": "1",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/c64fee08664f91f1493778dfa77e4c0db737aa500d16560166acc288068a048f"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1cd4afeb33edfbd609b3bf558fdd3498111d1335cc898bb9ee587812857ff9b0"
     },
     {
       "step": "transfer agent settles redemption",
-      "tx": "a04d9bc973de624645bd701888cef6e39780888ec91d5d3a6672a5d0fc82a83a",
+      "tx": "662de2b9d5b5bef07a01e63352a676b472343a3759cbae5ce36e717843a40767",
       "result": "\"4020118860\"",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/a04d9bc973de624645bd701888cef6e39780888ec91d5d3a6672a5d0fc82a83a"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/662de2b9d5b5bef07a01e63352a676b472343a3759cbae5ce36e717843a40767"
     },
     {
       "step": "settle B",
-      "tx": "9c6cf70cef98f25e9e3550186a625ee6cfa91558d459aa2f22bc3a1e9ca37aad",
+      "tx": "713b3424bb67cea8522cfa42c1682e44009e883892ce6ddaaa2d4967ee32e661",
       "result": "\"4000018265\"",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/9c6cf70cef98f25e9e3550186a625ee6cfa91558d459aa2f22bc3a1e9ca37aad"
+      "explorer": "https://stellar.expert/explorer/testnet/tx/713b3424bb67cea8522cfa42c1682e44009e883892ce6ddaaa2d4967ee32e661"
     },
     {
       "step": "lp_withdraw",
-      "tx": "d9dceffaf80fc7b47aff33de6bf8fa87601aa2dae19e5d1a64de85abf5fd3a99",
-      "result": "\"100000041276\"",
-      "explorer": "https://stellar.expert/explorer/testnet/tx/d9dceffaf80fc7b47aff33de6bf8fa87601aa2dae19e5d1a64de85abf5fd3a99"
+      "tx": "5b34a7c50b3a7cc8733cfe3d18ffd6fe475fd0f9abfa2e48cd811b26bee41155",
+      "result": "\"100000041311\"",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5b34a7c50b3a7cc8733cfe3d18ffd6fe475fd0f9abfa2e48cd811b26bee41155"
     }
   ],
-  "window": 1797292200
+  "window": 1797553800
 }
