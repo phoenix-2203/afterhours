@@ -1661,3 +1661,46 @@ fn frozen_holders_kept_shares_share_dividends_and_clawbacks() {
 }
 
 mod fuzz;
+
+// ---------------- A browser wallet's whole journey ----------------
+
+/// What a judge does from the website with nothing but a fresh wallet:
+/// claim test assets, lend into the coming window, open a standby line
+/// against the faucet shares, draw, repay, get every share back, and
+/// withdraw the loan plus fees after the cutoff. No other lender needed.
+#[test]
+fn faucet_wallet_can_lend_borrow_repay_and_withdraw_alone() {
+    let h = setup();
+    h.usdc_admin
+        .mint(&h.agent.address, &(10 * mock_transfer_agent::FAUCET_USDC));
+    let w = Address::generate(&h.env);
+    h.agent.faucet(&w);
+    let shares = mock_transfer_agent::FAUCET_SHARES;
+    let start_usdc = mock_transfer_agent::FAUCET_USDC;
+
+    let window = h.current_window();
+    h.pool.lp_deposit(&w, &window, &(1_000 * ONE));
+    // Borrower cap is 25% of the window's deposits: 250 here.
+    let limit = 250 * ONE;
+    let fee = h.pool.line_fee(&limit);
+    let id = h
+        .pool
+        .open_line(&w, &shares, &limit, &w, &vec![&h.env, w.clone()], &fee);
+    h.pool.draw(&id, &(200 * ONE), &w);
+    assert_eq!(h.fund.balance(&w), 0);
+
+    h.at(h.now() + 60);
+    let adv = h.pool.line(&id).advance;
+    let owed = h.pool.owed(&adv);
+    h.pool.repay(&w, &adv, &(owed + ONE)); // a little extra is refunded
+    assert_eq!(h.fund.balance(&w), shares);
+    assert_eq!(h.pool.advance(&adv).status, AdvanceStatus::Repaid);
+
+    h.at(window);
+    let units = h.pool.lp_units(&window, &w);
+    h.pool.lp_withdraw(&w, &window, &units);
+    // Fees went round in a circle (borrower and lender are the same
+    // wallet), less the slice kept in the pool's loss reserve.
+    let end = h.usdc.balance(&w);
+    assert!(end <= start_usdc && end > start_usdc - ONE, "end {end}");
+}

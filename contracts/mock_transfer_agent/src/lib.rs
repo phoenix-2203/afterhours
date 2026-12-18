@@ -36,7 +36,15 @@ pub enum Error {
     AlreadySettled = 5,
     TooEarly = 6,
     InsufficientCash = 7,
+    FaucetCooldown = 8,
+    FaucetEmpty = 9,
 }
+
+/// Test faucet: fund shares minted and USDC sent per claim.
+pub const FAUCET_SHARES: i128 = 1_000 * SCALE;
+pub const FAUCET_USDC: i128 = 2_000 * SCALE;
+/// One claim per wallet per day.
+pub const FAUCET_COOLDOWN: u64 = DAY;
 
 /// Settlement calendar: cutoffs at `offset + k * period` (seconds since
 /// epoch). With `skip_weekends`, a cutoff falling on Saturday or Sunday (UTC)
@@ -65,6 +73,8 @@ enum Key {
     Config,
     NextTicket,
     Ticket(u64),
+    Faucet(Address),
+    FaucetApproved(Address),
 }
 
 #[contractevent]
@@ -105,6 +115,15 @@ pub struct Subscribed {
     pub holder: Address,
     pub usdc: i128,
     pub shares: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FaucetClaimed {
+    #[topic]
+    pub to: Address,
+    pub shares: i128,
+    pub usdc: i128,
 }
 
 #[contract]
@@ -192,6 +211,69 @@ impl MockTransferAgent {
         let cfg = config(&env);
         TokenClient::new(&env, &cfg.usdc).transfer(&from, env.current_contract_address(), &amount);
         Ok(())
+    }
+
+    // ---- Testnet faucet ----
+
+    /// TESTNET ONLY. Lets anyone try the product from a browser wallet:
+    /// approves `to` as a fund holder (once: a wallet the issuer has since
+    /// frozen stays frozen), mints it `FAUCET_SHARES` test shares
+    /// and sends `FAUCET_USDC` test USDC from this contract's float. `to`
+    /// must sign, so nobody can claim for someone else, and each wallet can
+    /// claim once per `FAUCET_COOLDOWN`. `to` needs trustlines for both
+    /// assets first. A real transfer agent has no such function.
+    pub fn faucet(env: Env, to: Address) -> Result<(), Error> {
+        to.require_auth();
+        let cfg = config(&env);
+        let now = env.ledger().timestamp();
+        let key = Key::Faucet(to.clone());
+        if let Some(last) = env.storage().temporary().get::<_, u64>(&key) {
+            if now < last.saturating_add(FAUCET_COOLDOWN) {
+                return Err(Error::FaucetCooldown);
+            }
+        }
+        let me = env.current_contract_address();
+        let usdc = TokenClient::new(&env, &cfg.usdc);
+        if usdc.balance(&me) < FAUCET_USDC {
+            return Err(Error::FaucetEmpty);
+        }
+        let sac = StellarAssetClient::new(&env, &cfg.fund);
+        if !is_authorized(&sac, &to) {
+            // Approve a wallet once. If the issuer later froze it, the
+            // faucet must not quietly undo that.
+            let seen = Key::FaucetApproved(to.clone());
+            if env.storage().persistent().has(&seen) {
+                return Err(Error::NotAuthorized);
+            }
+            sac.set_authorized(&to, &true);
+            env.storage().persistent().set(&seen, &true);
+            env.storage()
+                .persistent()
+                .extend_ttl(&seen, TTL_THRESHOLD, TTL_EXTEND_TO);
+        }
+        sac.mint(&to, &FAUCET_SHARES);
+        usdc.transfer(&me, &to, &FAUCET_USDC);
+        env.storage().temporary().set(&key, &now);
+        env.storage()
+            .temporary()
+            .extend_ttl(&key, DAY_LEDGERS + 100, DAY_LEDGERS + 100);
+        bump(&env);
+        FaucetClaimed {
+            to,
+            shares: FAUCET_SHARES,
+            usdc: FAUCET_USDC,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// Seconds until `to` may claim again (0 = now).
+    pub fn faucet_wait(env: Env, to: Address) -> u64 {
+        let now = env.ledger().timestamp();
+        match env.storage().temporary().get::<_, u64>(&Key::Faucet(to)) {
+            Some(last) => last.saturating_add(FAUCET_COOLDOWN).saturating_sub(now),
+            None => 0,
+        }
     }
 
     // ---- Investor flows ----

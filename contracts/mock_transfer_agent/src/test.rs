@@ -376,3 +376,68 @@ fn zero_amounts_rejected() {
         Err(Ok(Error::NonPositiveAmount))
     );
 }
+
+// ---- Testnet faucet ----
+
+fn with_float(t: &T) {
+    t.usdc_admin.mint(&t.agent.address, &(10 * FAUCET_USDC));
+}
+
+#[test]
+fn faucet_approves_wallet_and_sends_test_assets() {
+    let t = setup();
+    with_float(&t);
+    let w = Address::generate(&t.env);
+    assert_eq!(t.agent.faucet_wait(&w), 0);
+    t.agent.faucet(&w);
+    // Only the wallet itself can claim for itself.
+    let auths = t.env.auths();
+    assert_eq!(auths.len(), 1);
+    assert_eq!(auths[0].0, w);
+    assert_eq!(t.fund.balance(&w), FAUCET_SHARES);
+    assert_eq!(t.usdc.balance(&w), FAUCET_USDC);
+    // Approved: it can now use the shares like any approved holder.
+    let h = t.approved_holder(0);
+    t.fund.transfer(&w, &h, &ONE);
+    assert_eq!(t.fund.balance(&h), ONE);
+    assert_eq!(t.agent.faucet_wait(&w), FAUCET_COOLDOWN);
+}
+
+#[test]
+fn faucet_once_per_wallet_per_day() {
+    let t = setup();
+    with_float(&t);
+    let w = Address::generate(&t.env);
+    t.agent.faucet(&w);
+    t.at(MONDAY_9AM + FAUCET_COOLDOWN - 1);
+    assert_eq!(t.agent.try_faucet(&w), Err(Ok(Error::FaucetCooldown)));
+    assert_eq!(t.agent.faucet_wait(&w), 1);
+    // Another wallet is not blocked.
+    t.agent.faucet(&Address::generate(&t.env));
+    t.at(MONDAY_9AM + FAUCET_COOLDOWN);
+    t.agent.faucet(&w);
+    assert_eq!(t.fund.balance(&w), 2 * FAUCET_SHARES);
+}
+
+#[test]
+fn faucet_stops_when_float_runs_out() {
+    let t = setup();
+    t.usdc_admin.mint(&t.agent.address, &(FAUCET_USDC - 1));
+    let w = Address::generate(&t.env);
+    assert_eq!(t.agent.try_faucet(&w), Err(Ok(Error::FaucetEmpty)));
+    assert_eq!(t.fund.balance(&w), 0);
+}
+
+#[test]
+fn faucet_does_not_unfreeze_a_frozen_wallet() {
+    let t = setup();
+    with_float(&t);
+    let w = Address::generate(&t.env);
+    t.agent.faucet(&w);
+    t.agent.set_authorized(&w, &false); // the issuer freezes it
+    t.at(MONDAY_9AM + FAUCET_COOLDOWN);
+    assert_eq!(t.agent.try_faucet(&w), Err(Ok(Error::NotAuthorized)));
+    assert_eq!(t.fund.balance(&w), FAUCET_SHARES);
+    let h = t.approved_holder(0);
+    assert!(t.fund.try_transfer(&w, &h, &ONE).is_err());
+}

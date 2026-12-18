@@ -6,7 +6,7 @@ name: release
 # validation service. Mirrors stellar-expert/soroban-build-workflow, which
 # pins Stellar CLI 28; these contracts use soroban-sdk 30, which needs CLI 30.
 #
-# Check a file:  gh attestation verify afterhours_v0.1.1.wasm -R phoenix-2203/afterhours
+# Check a file:  gh attestation verify afterhours_v0.1.2.wasm -R phoenix-2203/afterhours
 
 # Push main to the `release` branch to publish. The release (and its
 # v<version> tag) is created by the workflow itself.

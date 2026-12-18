@@ -67,7 +67,7 @@ for who in lp holder payee; do
   done
 done
 
-# RELEASE=v0.1.1 deploys the attested files from that GitHub release
+# RELEASE=v0.1.2 deploys the attested files from that GitHub release
 # (hash-checked against its SHA256SUMS); otherwise a local build.
 REPO="${REPO:-phoenix-2203/afterhours}"
 if [ -n "${RELEASE:-}" ]; then
@@ -136,6 +136,10 @@ for addr in "$POOL" "$HOLDER" "$LP"; do
   s contract invoke --quiet --id "$AGENT" --source "$PREFIX-operator" --network "$NETWORK" \
     -- set_authorized --addr "$addr" --authorize true >/dev/null
 done
+
+log "Faucet float: 5,000,000 TUSDC in the transfer agent (testnet faucet)"
+s contract invoke --quiet --id "$USDC" --source "$PREFIX-usdc-issuer" --network "$NETWORK" \
+  -- mint --to "$AGENT" --amount 50000000000000 >/dev/null
 
 python3 - "$OUT" <<PY
 import json, sys
