@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Afterhours — live testnet pool, Monday Report, issuer view</title>
+<title>Afterhours app: try it from your wallet, live pool, Monday Report, issuer view</title>
 <meta name="description" content="Live state of the Afterhours pool on Stellar testnet, read straight from the contract.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <script>
@@ -14,13 +14,14 @@
   })();
 </script>
 <link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/app.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="../" aria-label="Afterhours home"><img src="../assets/wordmark-light.svg" alt="Afterhours" height="22" data-mark></a>
-    <nav class="links" aria-label="Pages"><a href="../">Overview</a><a href="./" aria-current="page">Live pool</a><a href="https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md">Claims</a></nav>
+    <nav class="links" aria-label="Pages"><a href="../">Overview</a><a href="./" aria-current="page">App</a><a href="https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md">Claims</a></nav>
     <div class="right">
       <span class="pill"><span class="dot" id="live-dot"></span><span id="live-txt">connecting to testnet…</span></span>
       <button class="icon-btn" id="theme" aria-label="Switch light or dark mode">◐</button>
@@ -28,109 +29,880 @@
   </div>
 </header>
 
-<main id="main" class="wrap">
-  <div class="page-h">
-    <p class="eyebrow"><span class="dot"></span>Testnet · try it with your wallet, or just watch the live pool</p>
-    <h2>Try it yourself. <span class="soft">Or watch the pool.</span></h2>
-    <p class="muted" style="max-width:760px">Everything runs on Stellar testnet from your browser: your wallet signs, and every number comes from simulating the contract's own views (<span class="mono">solvency()</span>, <span class="mono">capacity()</span>, <span class="mono">config()</span>) against Soroban testnet RPC. Contract: <a id="pool-link" class="mono" href="#">…</a> · built from release <a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.2" class="mono">v0.1.2</a>.</p>
-  </div>
-
-  <div class="tabs" role="tablist" aria-label="Views">
-    <button role="tab" aria-selected="true" aria-controls="t-try" id="b-try">Try it with a wallet</button>
-    <button role="tab" aria-selected="false" aria-controls="t-pool" id="b-pool">Live pool</button>
-    <button role="tab" aria-selected="false" aria-controls="t-report" id="b-report">Monday Report</button>
-    <button role="tab" aria-selected="false" aria-controls="t-issuer" id="b-issuer">Issuer view</button>
-    <button role="tab" aria-selected="false" aria-controls="t-agents" id="b-agents">For agents</button>
-  </div>
-
+<main id="main" class="wrap app2">
+  <div class="page-h2"><p class="eyebrow"><span class="dot"></span>Stellar testnet · contract <a id="pool-link" class="mono" href="#">…</a> · release <a href="https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.2" class="mono">v0.1.2</a></p></div>
+  <div class="tabs tabs2" role="tablist" aria-label="Views"><button role="tab" aria-selected="true" aria-controls="t-try" id="b-try"><svg
+  class="ic  lucide lucide-sparkles"
+  xmlns="http://www.w3.org/2000/svg"
+  width="15"
+  height="15"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+  <path d="M20 2v4" />
+  <path d="M22 4h-4" />
+  <circle cx="4" cy="20" r="2" />
+</svg>Try it</button><button role="tab" aria-selected="false" aria-controls="t-pool" id="b-pool"><svg
+  class="ic  lucide lucide-activity"
+  xmlns="http://www.w3.org/2000/svg"
+  width="15"
+  height="15"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+</svg>Live pool</button><button role="tab" aria-selected="false" aria-controls="t-report" id="b-report"><svg
+  class="ic  lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  width="15"
+  height="15"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>Monday Report</button><button role="tab" aria-selected="false" aria-controls="t-issuer" id="b-issuer"><svg
+  class="ic  lucide lucide-landmark"
+  xmlns="http://www.w3.org/2000/svg"
+  width="15"
+  height="15"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10 18v-7" />
+  <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" />
+  <path d="M14 18v-7" />
+  <path d="M18 18v-7" />
+  <path d="M3 22h18" />
+  <path d="M6 18v-7" />
+</svg>Issuer view</button><button role="tab" aria-selected="false" aria-controls="t-agents" id="b-agents"><svg
+  class="ic  lucide lucide-bot"
+  xmlns="http://www.w3.org/2000/svg"
+  width="15"
+  height="15"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 8V4H8" />
+  <rect width="16" height="12" x="4" y="8" rx="2" />
+  <path d="M2 14h2" />
+  <path d="M20 14h2" />
+  <path d="M15 13v2" />
+  <path d="M9 13v2" />
+</svg>For agents</button></div>
   <div class="panel" role="tabpanel" id="t-try" aria-labelledby="b-try">
-    <section id="try" class="try">
-      <div class="try-intro">
-        <div>
-          <h3 style="margin:0 0 6px">Borrow against fund shares, from your own wallet</h3>
-          <p class="muted" style="margin:0;max-width:720px">Eight steps on Stellar testnet with the <a href="https://varialwallet.com/" target="_blank" rel="noopener">Varial</a> wallet (formerly Freighter), about 5 minutes plus the wait for the window's cutoff. You play both sides: you lend into the coming window, then borrow from it against permissioned test fund shares. Before your wallet opens, every step shows what you'll sign and the fee. Testnet only: nothing here is real money.</p>
-        </div>
-        <div class="try-bal" id="try-bal" hidden></div>
-      </div>
-      <ol class="try-steps">
-        <li id="ts-1" data-state="active"><div class="ts-h"><b>Connect your wallet</b><span class="ts-note"></span></div>
-          <p class="muted">Varial (formerly Freighter) browser extension, with its network set to <b>Testnet</b>. <a id="try-addr" class="mono" href="#" hidden></a></p>
-          <div class="btns"><button class="btn solid" type="button" id="try-connect">Connect Varial</button></div><div class="ts-msg"></div></li>
-        <li id="ts-2" data-state="locked"><div class="ts-h"><b>Get free test XLM</b><span class="ts-note"></span></div>
-          <p class="muted">Stellar's public Friendbot creates and funds your testnet account, to pay network fees.</p>
-          <div class="btns"><button class="btn solid" type="button" id="try-fund">Fund with Friendbot</button></div><div class="ts-msg"></div></li>
-        <li id="ts-3" data-state="locked"><div class="ts-h"><b>Get test fund shares and test USDC</b><span class="ts-note"></span></div>
-          <p class="muted">Add trustlines for the two test assets, then claim from the test transfer agent's faucet: it approves your wallet as a fund holder (shares are permissioned, like a real money-market fund) and sends 1,000 TMMF and 2,000 TUSDC.</p>
-          <div class="btns"><button class="btn solid" type="button" id="try-assets">Get test assets</button></div><div class="ts-msg"></div></li>
-        <li id="ts-4" data-state="locked"><div class="ts-h"><b>Lend into the coming window</b><span class="ts-note"></span></div>
-          <p class="muted">Lenders fund one window at a time, each ending at the fund's cutoff (every 10 minutes on this testnet calendar, daily in production).</p>
-          <div class="try-row"><label>Amount <input id="try-lend" inputmode="decimal" value="1000"> TUSDC</label><button class="btn solid" type="button" id="try-lend-btn">Lend</button></div><div class="ts-msg"></div></li>
-        <li id="ts-5" data-state="locked"><div class="ts-h"><b>Open a standby line against your shares</b><span class="ts-note"></span></div>
-          <p class="muted">Pledge your TMMF, reserve USDC for this window, pay a small commitment fee. <span id="try-limit-note"></span></p>
-          <div class="try-row"><label>Limit <input id="try-limit" inputmode="decimal" value="250"> TUSDC</label><button class="btn solid" type="button" id="try-open">Open line</button></div><div class="ts-msg"></div></li>
-        <li id="ts-6" data-state="locked"><div class="ts-h"><b>Draw</b><span class="ts-note"></span></div>
-          <p class="muted">Cash arrives in seconds, at any hour, while the fund itself is closed until its next cutoff.</p>
-          <div class="try-row"><label>Amount <input id="try-draw" inputmode="decimal" value="250"> TUSDC</label><button class="btn solid" type="button" id="try-draw-btn">Draw</button></div><div class="ts-msg"></div></li>
-        <li id="ts-7" data-state="locked"><div class="ts-h"><b>Repay and get every share back</b><span class="ts-note"></span></div>
-          <p class="muted">Interest is per second. <span id="try-owed" class="mono"></span></p>
-          <div class="btns"><button class="btn solid" type="button" id="try-repay">Repay</button></div><div class="ts-msg"></div></li>
-        <li id="ts-8" data-state="locked"><div class="ts-h"><b>After the cutoff: withdraw as the lender</b><span class="ts-note"></span></div>
-          <p class="muted">Your money back plus the window's fees, less the first-loss reserve's slice.</p>
-          <div class="btns"><button class="btn solid" type="button" id="try-withdraw">Withdraw</button></div><div class="ts-msg"></div></li>
-      </ol>
-      <div class="try-again" id="try-again" hidden><div><b>Round complete.</b> <span class="muted">Your shares are back and the window is settled. Each round uses one window, so to borrow again you start a new one: lend into the next window, then open a new line. Your test assets carry over.</span></div><button class="btn solid" type="button" id="try-again-btn">Start a new round</button></div>
-      <div id="try-log-wrap" hidden><h4 style="margin:26px 0 8px">Your transactions</h4><ul class="try-log" id="try-log"></ul></div>
-      <p class="muted" style="font-size:13px;margin-top:22px">Start over with a fresh window: <button class="linkbtn" type="button" id="try-reset">reset this page's memory</button>. Prefer a terminal or an AI agent? See <a href="#agents">For agents</a>.</p>
-    </section>
-  </div>
-
-  <div class="panel" role="tabpanel" id="t-pool" aria-labelledby="b-pool" hidden>
-    <div class="kpis">
-      <div><span>USDC held by the pool</span><b class="usd" id="k-held">—</b></div>
-      <div><span>Owed to lenders and reserve</span><b id="k-owed">—</b></div>
-      <div><span>Fund shares held / booked</span><b class="fund" id="k-shares">—</b></div>
-      <div><span>Signed NAV</span><b id="k-nav">—</b></div>
-    </div>
-    <h3 style="margin:34px 0 4px">Live windows</h3>
-    <p class="muted" style="margin:0 0 6px">Each window ends at a fund cutoff. Coverage is the pledged shares at the signed NAV, divided by what is lent plus fees.</p>
-    <div class="tbl-card scroll"><table class="tbl" id="win-table">
-      <thead><tr><th>Window ends</th><th>Cash</th><th>Reserved for lines</th><th>Lent</th><th>Fees accrued</th><th>Redeeming</th><th>Collateral</th><th>Coverage</th></tr></thead>
-      <tbody><tr><td colspan="8" class="muted">Loading…</td></tr></tbody>
-    </table></div>
-    <div class="kpis" style="margin-top:34px">
-      <div><span>First-loss reserve</span><b id="k-reserve">—</b></div>
-      <div><span>Rate · haircut</span><b id="k-rate">—</b></div>
-      <div><span>Per-borrower cap</span><b id="k-cap">—</b></div>
-      <div><span>New lending</span><b id="k-paused">—</b></div>
-    </div>
-  </div>
-
-  <div class="panel" role="tabpanel" id="t-report" aria-labelledby="b-report" hidden>
-    <div class="report" id="report"><p class="muted">Building the report from the contract…</p></div>
-    <div class="btns"><button class="btn" type="button" onclick="window.print()">Print or save as PDF</button></div>
-  </div>
-
-  <div class="panel" role="tabpanel" id="t-issuer" aria-labelledby="b-issuer" hidden>
-    <p class="muted" style="max-width:780px;margin-top:0">What a fund issuer checks about a pool holding its shares. Read-only: on testnet the issuer's powers belong to the mock transfer agent, and the commands to use them are below.</p>
-    <div class="kpis">
-      <div><span>Pool wallet approved by issuer</span><b id="i-approved">—</b></div>
-      <div><span>Shares held vs booked</span><b id="i-books">—</b></div>
-      <div><span>Clawback or freeze detected</span><b id="i-detect">—</b></div>
-      <div><span>Approved TMMF holders</span><b id="i-holders">—</b></div>
-    </div>
-    <h3 style="margin:34px 0 8px">Issuer controls on the fund token</h3>
-    <div class="tbl-card scroll"><table class="tbl">
-      <thead><tr><th>Control</th><th>What the pool does about it</th><th>Command (testnet, transfer agent operator key)</th></tr></thead>
-      <tbody>
-        <tr><td>Approve a wallet (KYC)</td><td>Only approved holders can borrow; the pool itself must be approved to hold shares.</td><td class="mono" style="font-size:13px">stellar contract invoke --id $AGENT --source ah5-operator -- set_authorized --addr G… --authorize true</td></tr>
-        <tr><td>Freeze a wallet or the pool</td><td>A frozen pool pauses new lending on the next <span class="mono">sync()</span>; a frozen holder's returned shares are kept for them to claim, and keep earning dividends meanwhile.</td><td class="mono" style="font-size:13px">… set_authorized --addr C… --authorize false</td></tr>
-        <tr><td>Claw back shares</td><td><span class="mono">sync()</span> reports the missing shares, pauses new lending, and shares the loss pro rata.</td><td class="mono" style="font-size:13px">… clawback --from C… --amount 100000000</td></tr>
-        <tr><td>Pay a dividend as new shares</td><td>Goes to whoever pledged the shares, through the pooled index.</td><td class="mono" style="font-size:13px">… pay_dividend --holders '["C…"]' --rate_ppb 100000</td></tr>
-      </tbody>
-    </table></div>
-  </div>
-
-  <div class="panel" role="tabpanel" id="t-agents" aria-labelledby="b-agents" hidden>
+<div class="sec-h"><div><h2>Borrow against fund shares, <span class="soft">from your own wallet.</span></h2>
+<p class="muted lead">Eight steps on Stellar testnet with the <a href="https://varialwallet.com/" target="_blank" rel="noopener">Varial</a> wallet (formerly Freighter). You play both sides: lend into the coming window, then borrow from it. Free test money only.</p></div>
+<div class="prog" aria-label="Progress"><div class="k">Progress</div><div class="pbar" id="try-prog"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="muted small" id="try-prog-txt">Step 1 of 8</div></div></div>
+<section id="try" class="try2">
+ <div class="try-main">
+  <div class="phase"><span class="pn">1</span><b>Set up</b><span class="muted">about a minute</span></div>
+  <ol class="ts">
+   <li id="ts-1" data-state="locked"><span class="ts-i" aria-hidden="true"><svg
+  class="ic  lucide lucide-wallet"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+</svg><span class="ts-ok"><svg
+  class="ic  lucide lucide-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 6 9 17l-5-5" />
+</svg></span></span>
+<div class="ts-b"><div class="ts-h"><b>Connect your wallet</b><span class="ts-chip"></span></div><p class="ts-line">The Varial browser extension, with its network set to <b>Testnet</b>.</p><span class="ts-note"></span><div class="btns"><button class="btn solid" type="button" id="try-connect"><svg
+  class="ic  lucide lucide-wallet"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+</svg>Connect Varial</button><a id="try-addr" class="mono" href="#" hidden></a></div><div class="ts-msg"></div></div></li>
+   <li id="ts-2" data-state="locked"><span class="ts-i" aria-hidden="true"><svg
+  class="ic  lucide lucide-droplets"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05" />
+  <path d="M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" />
+</svg><span class="ts-ok"><svg
+  class="ic  lucide lucide-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 6 9 17l-5-5" />
+</svg></span></span>
+<div class="ts-b"><div class="ts-h"><b>Get free test XLM</b><span class="ts-chip"></span></div><p class="ts-line">Pays the tiny network fees. Stellar's Friendbot creates and funds your testnet account.</p><span class="ts-note"></span><div class="btns"><button class="btn solid" type="button" id="try-fund"><svg
+  class="ic  lucide lucide-droplets"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05" />
+  <path d="M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" />
+</svg>Fund with Friendbot</button></div><div class="ts-msg"></div></div></li>
+   <li id="ts-3" data-state="locked"><span class="ts-i" aria-hidden="true"><svg
+  class="ic  lucide lucide-shield-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" />
+</svg><span class="ts-ok"><svg
+  class="ic  lucide lucide-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 6 9 17l-5-5" />
+</svg></span></span>
+<div class="ts-b"><div class="ts-h"><b>Get approved and claim test assets</b><span class="ts-chip"></span></div><p class="ts-line">Fund shares are permissioned: only approved wallets can hold them. The test faucet approves you, then sends 1,000 TMMF fund shares and 2,000 TUSDC.</p><span class="ts-note"></span><div class="btns"><button class="btn solid" type="button" id="try-assets"><svg
+  class="ic  lucide lucide-shield-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" />
+</svg>Get test assets</button></div><div class="ts-msg"></div></div></li>
+  </ol>
+  <div class="phase"><span class="pn">2</span><b>Be the lender</b><span class="muted">so there's money to borrow</span></div>
+  <ol class="ts" start="4">
+   <li id="ts-4" data-state="locked"><span class="ts-i" aria-hidden="true"><svg
+  class="ic  lucide lucide-arrow-down-to-line"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17V3" />
+  <path d="m6 11 6 6 6-6" />
+  <path d="M19 21H5" />
+</svg><span class="ts-ok"><svg
+  class="ic  lucide lucide-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 6 9 17l-5-5" />
+</svg></span></span>
+<div class="ts-b"><div class="ts-h"><b>Lend into the coming window</b><span class="ts-chip"></span></div><p class="ts-line">Your TUSDC earns interest from borrowers until the window's cutoff.</p><span class="ts-note"></span><div class="try-row"><label class="inp"><span class="muted">Amount</span><input id="try-lend" inputmode="decimal" value="1000" aria-label="Amount to lend"><span class="coin u">$</span><span class="muted">TUSDC</span></label><button class="btn solid" type="button" id="try-lend-btn"><svg
+  class="ic  lucide lucide-arrow-down-to-line"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17V3" />
+  <path d="m6 11 6 6 6-6" />
+  <path d="M19 21H5" />
+</svg>Lend</button></div><div class="ts-msg"></div></div></li>
+  </ol>
+  <div class="phase"><span class="pn">3</span><b>Be the borrower</b><span class="muted">cash now, shares kept</span></div>
+  <ol class="ts" start="5">
+   <li id="ts-5" data-state="locked"><span class="ts-i" aria-hidden="true"><svg
+  class="ic  lucide lucide-link-2"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M9 17H7A5 5 0 0 1 7 7h2" />
+  <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
+  <line x1="8" x2="16" y1="12" y2="12" />
+</svg><span class="ts-ok"><svg
+  class="ic  lucide lucide-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 6 9 17l-5-5" />
+</svg></span></span>
+<div class="ts-b"><div class="ts-h"><b>Open a standby line against your shares</b><span class="ts-chip"></span></div><p class="ts-line">Like an overdraft: USDC set aside for you, used only if you need it. Your shares stay yours and keep earning.</p><span class="ts-note"></span><div class="try-row"><label class="inp"><span class="muted">Limit</span><input id="try-limit" inputmode="decimal" value="250" aria-label="Line limit"><span class="coin u">$</span><span class="muted">TUSDC</span></label><button class="btn solid" type="button" id="try-open"><svg
+  class="ic  lucide lucide-link-2"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M9 17H7A5 5 0 0 1 7 7h2" />
+  <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
+  <line x1="8" x2="16" y1="12" y2="12" />
+</svg>Open line</button></div><p class="muted small" id="try-limit-note"></p><div class="ts-msg"></div></div></li>
+   <li id="ts-6" data-state="locked"><span class="ts-i" aria-hidden="true"><svg
+  class="ic  lucide lucide-banknote-arrow-down"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5" />
+  <path d="m16 19 3 3 3-3" />
+  <path d="M18 12h.01" />
+  <path d="M19 16v6" />
+  <path d="M6 12h.01" />
+  <circle cx="12" cy="12" r="2" />
+</svg><span class="ts-ok"><svg
+  class="ic  lucide lucide-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 6 9 17l-5-5" />
+</svg></span></span>
+<div class="ts-b"><div class="ts-h"><b>Draw the cash</b><span class="ts-chip"></span></div><p class="ts-line">Arrives in seconds, at any hour, while the fund itself is closed until its next cutoff.</p><span class="ts-note"></span><div class="try-row"><label class="inp"><span class="muted">Amount</span><input id="try-draw" inputmode="decimal" value="250" aria-label="Amount to draw"><span class="coin u">$</span><span class="muted">TUSDC</span></label><button class="btn solid" type="button" id="try-draw-btn"><svg
+  class="ic  lucide lucide-banknote-arrow-down"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5" />
+  <path d="m16 19 3 3 3-3" />
+  <path d="M18 12h.01" />
+  <path d="M19 16v6" />
+  <path d="M6 12h.01" />
+  <circle cx="12" cy="12" r="2" />
+</svg>Draw</button></div><div class="ts-msg"></div></div></li>
+   <li id="ts-7" data-state="locked"><span class="ts-i" aria-hidden="true"><svg
+  class="ic  lucide lucide-undo-2"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M9 14 4 9l5-5" />
+  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />
+</svg><span class="ts-ok"><svg
+  class="ic  lucide lucide-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 6 9 17l-5-5" />
+</svg></span></span>
+<div class="ts-b"><div class="ts-h"><b>Repay and get every share back</b><span class="ts-chip"></span></div><p class="ts-line">Interest is charged per second. Repay before the line's deadline and every pledged share comes back.</p><span class="ts-note"></span><p class="owed"><span class="muted">Owed right now</span> <b class="mono" id="try-owed">—</b></p><div class="btns"><button class="btn solid" type="button" id="try-repay"><svg
+  class="ic  lucide lucide-undo-2"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M9 14 4 9l5-5" />
+  <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />
+</svg>Repay</button></div><div class="ts-msg"></div></div></li>
+  </ol>
+  <div class="phase"><span class="pn">4</span><b>Close the round</b><span class="muted">after the cutoff</span></div>
+  <ol class="ts" start="8">
+   <li id="ts-8" data-state="locked"><span class="ts-i" aria-hidden="true"><svg
+  class="ic  lucide lucide-piggy-bank"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" />
+  <path d="M16 10h.01" />
+  <path d="M2 8v1a2 2 0 0 0 2 2h1" />
+</svg><span class="ts-ok"><svg
+  class="ic  lucide lucide-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 6 9 17l-5-5" />
+</svg></span></span>
+<div class="ts-b"><div class="ts-h"><b>Withdraw as the lender</b><span class="ts-chip"></span></div><p class="ts-line">Your money back plus the fees borrowers paid, less 20% kept in the first-loss reserve.</p><span class="ts-note"></span><div class="btns"><button class="btn solid" type="button" id="try-withdraw"><svg
+  class="ic  lucide lucide-piggy-bank"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" />
+  <path d="M16 10h.01" />
+  <path d="M2 8v1a2 2 0 0 0 2 2h1" />
+</svg>Withdraw</button></div><div class="ts-msg"></div></div></li>
+  </ol>
+  <div class="try-again" id="try-again" hidden><span class="ta-i"><svg
+  class="ic  lucide lucide-circle-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg></span><div><b>Round complete.</b> <span class="muted">Your shares are back and the window is settled. Each round uses one window, so to borrow again you start a new one. Your test assets carry over.</span></div><button class="btn solid" type="button" id="try-again-btn"><svg
+  class="ic  lucide lucide-refresh-cw"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" />
+</svg>Start a new round</button></div>
+  <div id="try-log-wrap" class="card log" hidden><div class="k">Your transactions</div><ul class="try-log" id="try-log"></ul></div>
+  <p class="muted small" style="margin-top:18px">Something stuck? <button class="linkbtn" type="button" id="try-reset">Reset this page's memory</button>. Prefer a terminal or an AI agent? See <a href="#agents">For agents</a>.</p>
+ </div>
+ <aside class="try-rail">
+  <div class="card rail-c"><div class="k">Your wallet</div><div id="try-bal" class="bals"><p class="muted small">Connect a wallet to see your test balances.</p></div></div>
+  <div class="card rail-c"><div class="k">Window</div><div id="try-win"><p class="muted small">After you lend, the countdown to the window's cutoff appears here.</p></div></div>
+  <div class="card rail-c expl"><div class="k"><svg
+  class="ic  lucide lucide-info"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" />
+</svg> Why this works</div>
+   <p>Money-market fund shares turn into cash only at the fund's cutoff, on business days. After hours and on weekends the money is stuck.</p>
+   <p>Afterhours lends against the shares instead. Repay and you keep every share. Don't, and the pool asks the fund to redeem just enough at the next cutoff. Nothing is sold early.</p>
+   <div class="terms"><details class="term"><summary><svg
+  class="ic  lucide lucide-info"
+  xmlns="http://www.w3.org/2000/svg"
+  width="13"
+  height="13"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" />
+</svg>Window</summary><p>A slice of time that ends at the fund's cutoff. Lenders put money into one window; loans in it are due by its end.</p></details><details class="term"><summary><svg
+  class="ic  lucide lucide-info"
+  xmlns="http://www.w3.org/2000/svg"
+  width="13"
+  height="13"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" />
+</svg>Cutoff</summary><p>The moment the fund processes buy and sell orders (once a business day for a real money-market fund; every 10 minutes on this testnet calendar).</p></details><details class="term"><summary><svg
+  class="ic  lucide lucide-info"
+  xmlns="http://www.w3.org/2000/svg"
+  width="13"
+  height="13"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" />
+</svg>Standby line</summary><p>Like an overdraft: USDC set aside for you against your pledged shares. You pay a small commitment fee and draw only if you need to.</p></details><details class="term"><summary><svg
+  class="ic  lucide lucide-info"
+  xmlns="http://www.w3.org/2000/svg"
+  width="13"
+  height="13"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" />
+</svg>Haircut</summary><p>Your shares count at 99.5% of their signed price, a small safety margin for lenders.</p></details><details class="term"><summary><svg
+  class="ic  lucide lucide-info"
+  xmlns="http://www.w3.org/2000/svg"
+  width="13"
+  height="13"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" />
+</svg>Signed price (NAV)</summary><p>The fund's price per share, signed by 2 of 3 independent keys. The pool won't lend on a stale or out-of-band price.</p></details><details class="term"><summary><svg
+  class="ic  lucide lucide-info"
+  xmlns="http://www.w3.org/2000/svg"
+  width="13"
+  height="13"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 16v-4" />
+  <path d="M12 8h.01" />
+</svg>First-loss reserve</summary><p>20% of the fees borrowers pay. It covers lenders first if a loan ever comes up short.</p></details></div></div>
+ </aside>
+</section></div><div class="panel" role="tabpanel" id="t-pool" aria-labelledby="b-pool" hidden>
+<div class="sec-h"><div><h2>The pool, <span class="gold-text">live.</span></h2><p class="muted lead">Every number is read from the contract on Stellar testnet as you watch. Nothing is typed by hand.</p></div>
+<div class="chips"><span class="chip2" id="p-lending">…</span><span class="chip2"><svg
+  class="ic  lucide lucide-badge-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="13"
+  height="13"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg>release v0.1.2 · attested</span></div></div>
+<div class="kgrid">
+ <div class="card kp"><div class="kh"><span class="k">Solvency</span><svg
+  class="ic  lucide lucide-scale"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 3v18" />
+  <path d="m19 8 3 8a5 5 0 0 1-6 0zV7" />
+  <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" />
+  <path d="m5 8 3 8a5 5 0 0 1-6 0zV7" />
+  <path d="M7 21h10" />
+</svg></div><div class="kring"><svg viewBox="0 0 92 92" width="88" height="88" aria-hidden="true"><circle cx="46" cy="46" r="38" class="r-bg"/><circle cx="46" cy="46" r="38" class="r-fg" id="p-ring"/></svg><div><b class="big-num" id="p-solv">—</b><div class="muted small" id="p-solv-t"></div></div></div></div>
+ <div class="card kp"><div class="kh"><span class="k">Lender money</span><svg
+  class="ic  lucide lucide-coins"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" />
+  <path d="M15 6h1v4" />
+  <path d="m6.134 14.768.866-.5 2 3.464" />
+  <circle cx="16" cy="8" r="6" />
+</svg></div><b class="big-num kv"><span class="coin u">$</span><span id="k-held">—</span></b><div class="sbar" id="p-bar"></div><div class="lgd" id="p-lg"></div></div>
+ <div class="card kp"><div class="kh"><span class="k">Fund shares pledged</span><svg
+  class="ic  lucide lucide-lock"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+</svg></div><b class="big-num kv"><span class="coin f">TM</span><span id="k-shares">—</span></b><p class="muted small" id="p-books"></p><span class="chip2" id="p-cov"></span></div>
+ <div class="card kp"><div class="kh"><span class="k">Signed fund price</span><svg
+  class="ic  lucide lucide-gauge"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m12 14 4-4" />
+  <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+</svg></div><b class="big-num kv mono-num" id="k-nav">—</b><div class="band" id="p-band"><i class="bm"></i></div><div class="band-l"><span id="p-floor"></span><span id="p-ceil"></span></div><div class="kfoot"><span class="chip2" id="p-fresh"></span><span class="sigs" aria-label="2 of 3 signers"><i class="on"></i><i class="on"></i><i></i><span class="muted">2 of 3 signers</span></span></div></div>
+</div>
+<div class="g2">
+ <div>
+  <div class="card flow"><div class="kh"><span class="k">How the money moves</span><span class="chip2"><svg
+  class="ic  lucide lucide-refresh-cw"
+  xmlns="http://www.w3.org/2000/svg"
+  width="12"
+  height="12"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" />
+</svg>live</span></div><div id="p-flow"></div></div>
+  <div class="k" style="margin:26px 0 12px">Windows</div><div class="wgrid" id="p-wins"><p class="muted">Loading…</p></div>
+ </div>
+ <div class="card feed"><div class="kh"><span class="k">On-chain activity</span><span class="chip2"><svg
+  class="ic  lucide lucide-activity"
+  xmlns="http://www.w3.org/2000/svg"
+  width="12"
+  height="12"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+</svg>last few hours</span></div><ul id="p-feed" class="feed-l"><li class="muted">Loading…</li></ul><p class="muted small">Every row links to its transaction on StellarExpert.</p></div>
+</div>
+<div class="k" style="margin:30px 0 12px">Guardrails, fixed at deploy</div><div class="guards" id="p-guards"></div></div><div class="panel" role="tabpanel" id="t-report" aria-labelledby="b-report" hidden>
+<div class="sec-h"><div><h2>Monday Report</h2><p class="muted lead">A one-page status a fund or a lender can file: built in your browser from the contract's own views at this moment.</p></div>
+<div class="btns"><button class="btn solid" type="button" onclick="window.print()"><svg
+  class="ic  lucide lucide-printer"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+  <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+  <rect x="6" y="14" width="12" height="8" rx="1" />
+</svg>Print or save as PDF</button></div></div>
+<div class="sheet" id="report"><p class="muted">Building the report from the contract…</p></div></div><div class="panel" role="tabpanel" id="t-issuer" aria-labelledby="b-issuer" hidden>
+<div class="sec-h"><div><h2>The issuer stays in charge.</h2><p class="muted lead">Tokenized fund shares come with legal controls: the issuer can approve, freeze, claw back and redeem. Afterhours never fights them. It watches for them and protects lenders and borrowers when they happen.</p></div></div>
+<div class="card status" id="i-status"><span class="st-i"><svg
+  class="ic  lucide lucide-shield-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="26"
+  height="26"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" />
+</svg></span><div><b id="i-status-h">Checking the chain…</b><div class="muted" id="i-status-t"></div></div></div>
+<div class="pgrid">
+ <div class="card pw"><div class="pwh"><span class="pwi"><svg
+  class="ic  lucide lucide-badge-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg></span><span class="chip2" id="i-c1">…</span></div><b>Approve holders</b><p class="muted">Only wallets the fund approves can hold its shares. The pool's own wallet must be approved to hold pledged shares.</p><div class="resp"><span class="k">What the pool does</span><p>Only approved holders can borrow. <span class="muted" id="i-holders"></span></p></div></div>
+ <div class="card pw"><div class="pwh"><span class="pwi"><svg
+  class="ic  lucide lucide-snowflake"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m10 20-1.25-2.5L6 18" />
+  <path d="M10 4 8.75 6.5 6 6" />
+  <path d="m14 20 1.25-2.5L18 18" />
+  <path d="m14 4 1.25 2.5L18 6" />
+  <path d="m17 21-3-6h-4" />
+  <path d="m17 3-3 6 1.5 3" />
+  <path d="M2 12h6.5L10 9" />
+  <path d="m20 10-1.5 2 1.5 2" />
+  <path d="M22 12h-6.5L14 15" />
+  <path d="m4 10 1.5 2L4 14" />
+  <path d="m7 21 3-6-1.5-3" />
+  <path d="m7 3 3 6h4" />
+</svg></span><span class="chip2" id="i-c2">…</span></div><b>Freeze a wallet</b><p class="muted">The issuer can stop any wallet from moving its shares, by law or court order.</p><div class="resp"><span class="k">What the pool does</span><p>Frozen borrower: returned shares are kept for them and keep earning until unfrozen. Frozen pool: new lending pauses at the next <span class="mono">sync()</span>.</p></div></div>
+ <div class="card pw"><div class="pwh"><span class="pwi"><svg
+  class="ic  lucide lucide-scissors"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="6" cy="6" r="3" />
+  <path d="M8.12 8.12 12 12" />
+  <path d="M20 4 8.12 15.88" />
+  <circle cx="6" cy="18" r="3" />
+  <path d="M14.8 14.8 20 20" />
+</svg></span><span class="chip2" id="i-c3">…</span></div><b>Claw back shares</b><p class="muted">The issuer can take shares back from any wallet, the pool included.</p><div class="resp"><span class="k">What the pool does</span><p>Anyone can call <span class="mono">sync()</span>: it compares the books with the chain, books the loss against the right windows, and pauses new lending.</p></div></div>
+ <div class="card pw"><div class="pwh"><span class="pwi"><svg
+  class="ic  lucide lucide-landmark"
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10 18v-7" />
+  <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" />
+  <path d="M14 18v-7" />
+  <path d="M18 18v-7" />
+  <path d="M3 22h18" />
+  <path d="M6 18v-7" />
+</svg></span><span class="chip2" id="i-c4">…</span></div><b>Redeem at the cutoff</b><p class="muted">Shares turn into cash only at the fund's cutoff, through its transfer agent.</p><div class="resp"><span class="k">What the pool does</span><p>An unpaid loan is redeemed for just what's owed. Leftover shares go back to the borrower.</p></div></div>
+</div>
+<div class="g2 g2b">
+ <div class="card evs"><div class="kh"><span class="k">Recorded on testnet: fund events, the pool reacts</span></div><ul class="feed-l" id="i-events"></ul><p class="muted small">From the recorded run (<span class="mono">deployments/testnet.demo.json</span>). Freeze and clawback are covered by tests, including a hostile-issuer fuzzer: see <a href="https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md">CLAIMS.md</a>.</p></div>
+ <div class="card cmp"><div class="k">Compared with selling shares to raise cash</div>
+  <div class="cr cr-h"><span></span><b>Sell on a market</b><b class="gold-text">Afterhours</b></div>
+  <div class="cr"><span class="muted">Frozen holder</span><span>sale fails</span><span>shares kept, still earning</span></div>
+  <div class="cr"><span class="muted">Clawback</span><span>the buyer loses</span><span>loss booked, lending pauses</span></div>
+  <div class="cr"><span class="muted">Weekend</span><span>no buyer, or a discount</span><span>cash in seconds</span></div>
+  <div class="cr"><span class="muted">After repaying</span><span>shares gone</span><span>every share back</span></div></div>
+</div>
+<details class="card cmds"><summary><svg
+  class="ic  lucide lucide-file-text"
+  xmlns="http://www.w3.org/2000/svg"
+  width="15"
+  height="15"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.75"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>The issuer's commands on testnet (transfer agent operator key)</summary>
+<div class="tbl-card scroll"><table class="tbl"><thead><tr><th>Control</th><th>Command</th></tr></thead><tbody>
+<tr><td>Approve a wallet (KYC)</td><td class="mono" style="font-size:13px">stellar contract invoke --id $AGENT --source ah5-operator -- set_authorized --addr G… --authorize true</td></tr>
+<tr><td>Freeze a wallet or the pool</td><td class="mono" style="font-size:13px">… set_authorized --addr C… --authorize false</td></tr>
+<tr><td>Claw back shares</td><td class="mono" style="font-size:13px">… clawback --from C… --amount 100000000</td></tr>
+<tr><td>Pay a dividend as new shares</td><td class="mono" style="font-size:13px">… pay_dividend --holders '["C…"]' --rate_ppb 100000</td></tr></tbody></table></div></details></div><div class="panel" role="tabpanel" id="t-agents" aria-labelledby="b-agents" hidden><div class="sec-h"><div><h2>For agents and terminals.</h2><p class="muted lead">The same pool from the Stellar CLI or any MCP client. An agent can hold the draw right on a line and still only pay addresses the holder approved.</p></div></div>
     <div class="calc" style="margin-top:0">
       <div>
         <h3>Stellar CLI plugin</h3>

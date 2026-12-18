@@ -193,7 +193,50 @@
   function setStep(n, state, note) {
     const el = $("ts-" + n);
     el.dataset.state = state; // locked | active | done
-    if (note !== undefined) el.querySelector(".ts-note").innerHTML = note;
+    el.querySelector(".ts-note").innerHTML = note === undefined ? "" : note;
+    progress();
+  }
+  function progress() {
+    const states = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => $("ts-" + i).dataset.state);
+    const bars = $("try-prog").children;
+    states.forEach((st, i) => { bars[i].className = st === "done" ? "d" : st === "active" ? "n" : ""; });
+    const done = states.filter((x) => x === "done").length;
+    const cur = states.indexOf("active");
+    $("try-prog-txt").textContent = done === 8 ? "All 8 steps done" : cur >= 0 ? `Step ${cur + 1} of 8 · ${done} done` : `${done} of 8 done`;
+  }
+
+  const COIN = { fund: '<span class="coin f">TM</span>', usdc: '<span class="coin u">$</span>', xlm: '<span class="coin x">✦</span>' };
+  function renderBalances(b) {
+    const row = (coin, v, code, note) => `<div class="bal">${coin}<div><b>${v}</b> <span class="muted">${code}</span>${note ? `<div class="muted">${note}</div>` : ""}</div></div>`;
+    const m = mem();
+    $("try-bal").innerHTML =
+      row(COIN.fund, b.fund === null ? "—" : units(b.fund), "TMMF", b.fund === null ? "no trustline yet" : b.fundAuth ? (b.fund === 0n && m.line ? "all pledged in your line" : "test fund shares · approved holder") : '<span class="warn">not approved yet</span>') +
+      row(COIN.usdc, b.usdc === null ? "—" : units(b.usdc), "TUSDC", "test stand-in for USDC") +
+      row(COIN.xlm, units(b.xlm, 2), "XLM", "test XLM for network fees");
+  }
+
+  // The window card: a live countdown and a timeline from the window's
+  // start to its cutoff, with the line's deadline and now marked.
+  let winState = null, winTimer = null;
+  function renderWindow(m, line, adv, st) {
+    winState = m.window ? { lentAt: m.lentAt, cutoff: m.window, maturity: line ? Number(line.maturity) : m.window - Number(cfg.grace_secs), open: adv && st === "Active" } : null;
+    clearInterval(winTimer);
+    paintWindow();
+    winTimer = setInterval(paintWindow, 1000);
+  }
+  function paintWindow() {
+    const el = $("try-win");
+    if (!winState) { el.innerHTML = '<p class="muted small">After you lend, the countdown to the window\'s cutoff appears here.</p>'; return; }
+    const t = now(), start = Math.min(winState.lentAt || winState.cutoff - 900, winState.cutoff - 600), period = winState.cutoff - start;
+    const pos = (x) => Math.max(0, Math.min(100, ((x - start) / period) * 100));
+    const closeAt = winState.cutoff - Number(cfg.grace_secs);
+    const target = t < closeAt ? closeAt : winState.cutoff;
+    const left = Math.max(0, target - t);
+    const mmss = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+    const label = t < closeAt ? "until new loans close" : t < winState.cutoff ? "until the cutoff" : "the window has closed";
+    el.innerHTML = `<div class="cd">${t < winState.cutoff ? mmss : "Closed"}</div><div class="muted small">${label} · cutoff ${AH.utc(winState.cutoff).slice(11)}</div>
+      <div class="track"><div class="fill" style="width:${pos(t)}%"></div><i class="mk g" style="left:0"></i><i class="mk" style="left:${pos(winState.maturity)}%"></i><i class="mk end" style="left:100%"></i><i class="mk now" style="left:${pos(t)}%"></i></div>
+      <div class="tl"><span class="l" style="left:0">${winState.lentAt ? "you lent" : "opened"}</span><span class="up" style="left:${pos(winState.maturity)}%">${AH.utc(winState.maturity).slice(11, 16)} line deadline</span><span class="r" style="left:100%">${AH.utc(winState.cutoff).slice(11, 16)} cutoff</span></div>`;
   }
   function msg(n, html, kind = "") {
     const m = $("ts-" + n).querySelector(".ts-msg");
@@ -211,7 +254,7 @@
       const fee = (Number(tx.fee) / 1e7).toFixed(4);
       const box = $("ts-" + n).querySelector(".ts-msg");
       box.className = "ts-msg review";
-      box.innerHTML = `<b>You'll sign: ${title}</b><ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul>
+      box.innerHTML = `<b>What happens when you sign<span class="t">${title.charAt(0).toUpperCase() + title.slice(1)}</span></b><ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul>
         <p class="muted">Network fee: up to ${fee} XLM (test XLM, from Friendbot). Testnet only: no real money moves.</p>
         <div class="btns"><button class="btn solid" type="button" data-go>Sign in wallet</button><button class="btn ghost" type="button" data-cancel>Cancel</button></div>`;
       busy = false;
@@ -314,7 +357,7 @@
         "Borrowers in this window pay interest per second to the window's lenders.",
         "You can withdraw (with your share of fees) after the cutoff, once every loan in the window is closed."],
       () => build(dep.contracts.afterhours, "lp_deposit", [A(addr), U64(w.cutoff), I(amt)]),
-      () => remember({ window: w.cutoff }));
+      () => remember({ window: w.cutoff, lentAt: now() }));
   }
 
   // The window a loan taken now would land in, and whether there's time left
@@ -397,8 +440,7 @@
     }
     const b = await balances();
     setStep(2, "done", `${units(b.xlm, 2)} test XLM`);
-    $("try-bal").innerHTML = `<span><b class="mono">${b.fund === null ? "—" : units(b.fund)}</b> TMMF${b.fund !== null && !b.fundAuth ? ' <span class="warn">(not approved)</span>' : ""}</span><span><b class="mono">${b.usdc === null ? "—" : units(b.usdc)}</b> TUSDC</span><span><b class="mono">${units(b.xlm, 1)}</b> XLM</span>`;
-    $("try-bal").hidden = false;
+    renderBalances(b);
 
     const m = mem();
     const hasAssets = b.fundAuth && b.fund !== null && b.usdc !== null && (b.fund > 0n || m.line) && (b.usdc > 0n || m.window);
@@ -458,7 +500,7 @@
     else if (adv && st === "Active") {
       const late = t >= Number(adv.maturity);
       setStep(7, "active", late ? '<span class="warn">Past the deadline.</span> Repay now: until someone triggers the redemption, repaying still closes the loan and returns every share.' : `Repay before ${AH.utc(adv.maturity).slice(11)} to keep every share`);
-      try { $("try-owed").textContent = units(await read(dep.contracts.afterhours, "owed", [U64(m.advance)]), 4) + " TUSDC owed now"; } catch (e) {}
+      try { $("try-owed").textContent = units(await read(dep.contracts.afterhours, "owed", [U64(m.advance)]), 4) + " TUSDC"; } catch (e) {}
     } else setStep(7, "locked", adv ? `Advance is ${st}` : "");
 
     // Step 8: withdraw after the cutoff
@@ -475,6 +517,7 @@
     // A finished round (or one whose window has passed): offer a fresh start.
     const finished = (m.withdrawn && myUnits === 0n) || (m.window && t >= m.window && (!adv || st !== "Active") && myUnits === 0n);
     $("try-again").hidden = !finished;
+    renderWindow(m, line, adv, st);
 
     tick = setTimeout(() => { if (!busy) refresh(); }, 5000);
   }
