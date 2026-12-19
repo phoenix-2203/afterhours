@@ -4,13 +4,13 @@ Upload as **Unlisted** unless you want it public. Thumbnail: `docs/submission/th
 
 ## Title
 
-Afterhours: cash at any hour against tokenized fund shares (Stellar Hacks: Full Orbit)
+Afterhours: cash at any hour against tokenized fund shares | Stellar Hacks: Full Orbit
 
 ## Description
 
 Afterhours lets holders of permissioned money-market fund shares on Stellar borrow USDC at any hour, including weekends, without selling and without liquidation. Lenders commit to a window that ends at the fund's own cutoff. If a loan isn't repaid by Monday, the fund redeems only what is owed and the rest of the shares go back to the holder.
 
-Everything in the video runs on Stellar testnet with a mock fund and transfer agent. The BENJI figures are read from mainnet Horizon.
+The wallet run in the video is real: Stellar testnet, a throwaway test wallet, release v0.1.2. The fund and its transfer agent are mocks. The BENJI figures are read from mainnet Horizon.
 
 Live site: https://phoenix-2203.github.io/afterhours/
 Try it from your wallet: https://phoenix-2203.github.io/afterhours/app/#try
@@ -20,18 +20,15 @@ Code: https://github.com/phoenix-2203/afterhours
 Built by ph0enix for Stellar Hacks: Full Orbit. Testnet prototype, unaudited.
 
 Chapters
-0:00 Last weekend on Stellar
-0:09 The cash desk closes
-0:19 A billion shares sitting still
-0:32 Afterhours and how it works
-0:53 The testnet run
-1:06 An agent at 3 a.m.
-1:16 Monday: repaid or redeemed
-1:29 The issuer stays in charge
-1:40 Against the usual ways
-1:50 Proof
-2:01 What's next and where to try it
+0:00 A draw on a Saturday
+0:10 Why fund shares sit still
+0:31 Afterhours and why Stellar
+0:50 Live on testnet with a wallet
+1:25 An AI agent and the Monday cutoff
+1:47 Issuer controls and how it compares
+2:05 Proof you can run
+2:17 Roadmap and where to try it
 
 ## Length
 
-2:15 (13 scenes). Voiceover and captions are in the film.
+2:33 (13 scenes). Voiceover and captions are in the film.
