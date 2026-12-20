@@ -13,6 +13,7 @@ Afterhours lets holders of permissioned money-market fund shares on Stellar borr
 The wallet run in the video is real: Stellar testnet, a throwaway test wallet, release v0.1.2. The fund and its transfer agent are mocks. The BENJI figures are read from mainnet Horizon.
 
 Live site: https://phoenix-2203.github.io/afterhours/
+Also on Vercel: https://afterhoursfinance.vercel.app/
 Try it from your wallet: https://phoenix-2203.github.io/afterhours/app/#try
 Live pool: https://phoenix-2203.github.io/afterhours/app/
 Code: https://github.com/phoenix-2203/afterhours
