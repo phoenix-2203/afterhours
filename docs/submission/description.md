@@ -31,7 +31,7 @@ Pledge tokenized money-market fund shares on Stellar and get USDC in seconds, an
 - Try it from your wallet (testnet): https://phoenix-2203.github.io/afterhours/app/#try
 - Claims and evidence: https://github.com/phoenix-2203/afterhours/blob/main/CLAIMS.md
 - Pool contract (testnet): https://stellar.expert/explorer/testnet/contract/CC2PJQEVT4QDNKD5A2U7TLKPGJFMMNKKGKY7BQJWG4SY5LUFIZ45SUV4
-- Demo video: https://youtu.be/3SmkLP4MapQ (2:33)
+- Demo video: https://youtu.be/233KyTj-8So (2:33)
 
 ## Images
 

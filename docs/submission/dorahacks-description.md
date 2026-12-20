@@ -1,8 +1,8 @@
 **Borrow USDC at any hour against tokenized money-market fund shares on Stellar. You keep the shares, and nothing is ever liquidated.**
 
-[Try it from your own wallet (testnet)](https://phoenix-2203.github.io/afterhours/app/#try) · [Live site](https://phoenix-2203.github.io/afterhours/) · [Demo video (2:33)](https://youtu.be/3SmkLP4MapQ) · [GitHub](https://github.com/phoenix-2203/afterhours)
+[Try it from your own wallet (testnet)](https://phoenix-2203.github.io/afterhours/app/#try) · [Live site](https://phoenix-2203.github.io/afterhours/) · [Demo video (2:33)](https://youtu.be/233KyTj-8So) · [GitHub](https://github.com/phoenix-2203/afterhours)
 
-https://youtu.be/3SmkLP4MapQ
+https://youtu.be/233KyTj-8So
 
 ## The problem
 
