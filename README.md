@@ -8,7 +8,7 @@
 
 | | |
 |---|---|
-| **Live** | [Site](https://phoenix-2203.github.io/afterhours/) · [Try it from your wallet](https://phoenix-2203.github.io/afterhours/app/#try) · [Live pool](https://phoenix-2203.github.io/afterhours/app/), read from the contract |
+| **Live** | [Site](https://phoenix-2203.github.io/afterhours/) · [Try it from your wallet](https://phoenix-2203.github.io/afterhours/app/#try) · [Live pool](https://phoenix-2203.github.io/afterhours/app/), read from the contract · Mirror on Vercel: [afterhoursfinance.vercel.app](https://afterhoursfinance.vercel.app/) |
 | **Network** | Stellar testnet, release [v0.1.2](https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.2), built and attested by GitHub Actions |
 | **Proof** | 129 tests · 45 of 45 testnet transactions checked by one read-only command, `./scripts/verify.sh` · every claim mapped to its test and transaction in [CLAIMS.md](CLAIMS.md) |
 | **Demo video** | [Watch on YouTube](https://youtu.be/3SmkLP4MapQ) (2:33) |
