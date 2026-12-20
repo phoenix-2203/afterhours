@@ -9,7 +9,8 @@
 | `wordmark-mono-black.svg`, `wordmark-mono-white.svg` | One-colour versions |
 | `icon.svg`, `icon-mono-black.svg` | Stacked name in a square (tile and one-colour) |
 | `favicon.svg`, `favicon-32.png` | Browser tab |
-| `app-icon-1024.png`, `app-icon-512.png` | App and hackathon logo uploads |
+| `app-icon-1024.png`, `app-icon-512.png` | App and hackathon logo uploads (ink tile) |
+| `app-icon-gold-*.png`, `app-icon-porcelain-*.png` | The same tile in gold and porcelain |
 | `apple-touch-icon.png` | 180 × 180 |
 | `avatar-640.png` | Round profile picture (Telegram, X, Discord) |
 | `cover-1200x630.png` | Link previews (wired into the site's `og:image`) |
