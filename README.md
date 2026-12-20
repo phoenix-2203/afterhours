@@ -1,7 +1,4 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.svg">
-  <img src="docs/brand/wordmark-light.svg" alt="afterhours" width="300">
-</picture>
+<img src="docs/brand/app-icon-512.png" alt="afterhours logo: the name stacked, after over hours, on an ink tile" width="128">
 
 **Borrow USDC at any hour against tokenized money-market fund shares on Stellar. You keep the shares, and nothing is ever liquidated.**
 
