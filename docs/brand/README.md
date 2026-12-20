@@ -1,6 +1,6 @@
 # Afterhours brand kit
 
-**The logo is the name.** "afterhours" in lowercase Clash Display Medium, letter spacing tightened by 20/1000 em and converted to outlines, so no font is needed. No symbol. Where a square is needed (app icon, avatar, favicon), the name is stacked: "after" over "hours".
+**The logo is the name.** "afterhours" in lowercase Geist SemiBold, letter spacing tightened by 28/1000 em and converted to outlines, so no font is needed. No symbol. Where a square is needed (app icon, avatar, favicon), the name is stacked: "after" over "hours".
 
 | File | Use |
 | --- | --- |
@@ -35,7 +35,7 @@ The main button is ink in light mode and metallic gold in dark mode. Gold hairli
 
 ## Type
 
-Clash Display (Indian Type Foundry, ITF Free Font License) for headlines and big figures; Geist for reading text and Geist Mono for numbers in tables and code (Vercel, SIL Open Font License). All self-hosted (see `web/assets/fonts/`). The wordmark is Clash Display Medium converted to outlines.
+Clash Display (Indian Type Foundry, ITF Free Font License) for headlines and big figures; Geist for reading text and Geist Mono for numbers in tables and code (Vercel, SIL Open Font License). All self-hosted (see `web/assets/fonts/`). The wordmark is Geist SemiBold converted to outlines.
 
 ## Icons
 
