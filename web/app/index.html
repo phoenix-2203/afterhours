@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Afterhours app: try it from your wallet, live pool, Monday Report, issuer view</title>
+<title>Afterhours app: try it with or without a wallet, live pool, Monday Report, issuer view</title>
 <meta name="description" content="Live state of the Afterhours pool on Stellar testnet, read straight from the contract.">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <script>
@@ -115,11 +115,12 @@
   <path d="M9 13v2" />
 </svg>For agents</button></div>
   <div class="panel" role="tabpanel" id="t-try" aria-labelledby="b-try">
-<div class="sec-h"><div><h2>Borrow against fund shares, <span class="soft">from your own wallet.</span></h2>
-<p class="muted lead">Eight steps on Stellar testnet with the <a href="https://varialwallet.com/" target="_blank" rel="noopener">Varial</a> wallet (formerly Freighter). You play both sides: lend into the coming window, then borrow from it. Free test money only.</p></div>
+<div class="sec-h"><div><h2>Borrow against fund shares, <span class="soft">with or without a wallet.</span></h2>
+<p class="muted lead">Eight steps on Stellar testnet, with the <a href="https://varialwallet.com/" target="_blank" rel="noopener">Varial</a> wallet (formerly Freighter) or a throwaway test key made in this tab. You play both sides: lend into the coming window, then borrow from it. Free test money only.</p></div>
 <div class="prog" aria-label="Progress"><div class="k">Progress</div><div class="pbar" id="try-prog"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="muted small" id="try-prog-txt">Step 1 of 8</div></div></div>
 <section id="try" class="try2">
  <div class="try-main">
+  <div class="guest" id="try-guest-bar" role="status" hidden><span class="chip2 warn">Throwaway testnet key</span><div><b>You're trying this without a wallet.</b> <span class="muted">This key (<a class="mono" id="try-guest-addr" href="#" target="_blank" rel="noopener"></a>) was made in your browser and stays in this tab. Close the tab and it's gone. It signs only when you press Sign. Never send it real money.</span><div class="muted small" id="try-guest-msg"></div></div><button class="linkbtn" type="button" id="try-guest-leave">Stop using this key</button></div>
   <div class="phase"><span class="pn">1</span><b>Set up</b><span class="muted">about a minute</span></div>
   <ol class="ts">
    <li id="ts-1" data-state="locked"><span class="ts-i" aria-hidden="true"><svg
@@ -150,7 +151,7 @@
 >
   <path d="M20 6 9 17l-5-5" />
 </svg></span></span>
-<div class="ts-b"><div class="ts-h"><b>Connect your wallet</b><span class="ts-chip"></span></div><p class="ts-line">The Varial browser extension, with its network set to <b>Testnet</b>.</p><span class="ts-note"></span><div class="btns"><button class="btn solid" type="button" id="try-connect"><svg
+<div class="ts-b"><div class="ts-h"><b>Connect a wallet, or skip it</b><span class="ts-chip"></span></div><p class="ts-line">The Varial browser extension, with its network set to <b>Testnet</b>. No wallet? Use a throwaway test key: made in your browser, kept only in this tab, worth nothing.</p><span class="ts-note"></span><div class="btns"><button class="btn solid" type="button" id="try-connect"><svg
   class="ic  lucide lucide-wallet"
   xmlns="http://www.w3.org/2000/svg"
   width="16"
@@ -164,7 +165,7 @@
 >
   <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
   <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
-</svg>Connect Varial</button><a id="try-addr" class="mono" href="#" hidden></a></div><div class="ts-msg"></div></div></li>
+</svg>Connect Varial</button><button class="btn" type="button" id="try-guest">Try it without a wallet</button><a id="try-addr" class="mono" href="#" hidden></a></div><div class="ts-msg"></div></div></li>
    <li id="ts-2" data-state="locked"><span class="ts-i" aria-hidden="true"><svg
   class="ic  lucide lucide-droplets"
   xmlns="http://www.w3.org/2000/svg"
@@ -525,7 +526,7 @@
   <p class="muted small" style="margin-top:18px">Something stuck? <button class="linkbtn" type="button" id="try-reset">Reset this page's memory</button>. Prefer a terminal or an AI agent? See <a href="#agents">For agents</a>.</p>
  </div>
  <aside class="try-rail">
-  <div class="card rail-c"><div class="k">Your wallet</div><div id="try-bal" class="bals"><p class="muted small">Connect a wallet to see your test balances.</p></div></div>
+  <div class="card rail-c"><div class="k" id="try-who">Your wallet</div><div id="try-bal" class="bals"><p class="muted small">Connect a wallet, or try it without one, to see your test balances.</p></div></div>
   <div class="card rail-c"><div class="k">Window</div><div id="try-win"><p class="muted small">After you lend, the countdown to the window's cutoff appears here.</p></div></div>
   <div class="card rail-c expl"><div class="k"><svg
   class="ic  lucide lucide-info"

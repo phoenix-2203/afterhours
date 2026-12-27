@@ -9,6 +9,10 @@
  * and the network fee BEFORE the wallet opens. After signing we submit and
  * poll the chain for the result ourselves, with time limits, so a wallet
  * that never answers can't leave the page stuck.
+ *
+ * "Try it without a wallet" runs the same steps with a throwaway testnet key
+ * made in this browser. It lives in sessionStorage: this tab only, gone when
+ * the tab closes, never sent anywhere. It signs only after the same review.
  */
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -56,6 +60,28 @@
   let dep, cfg, server, addr = null;
   let busy = false;
 
+  // ---------- throwaway key (no wallet) ----------
+  const GUEST = "ah-guest-testnet-key";
+  let guest = null;
+  function loadGuest() {
+    try { const s = sessionStorage.getItem(GUEST); if (s) guest = S().Keypair.fromSecret(s); } catch (e) { guest = null; }
+  }
+  function makeGuest() {
+    guest = S().Keypair.random();
+    try { sessionStorage.setItem(GUEST, guest.secret()); } catch (e) {} // blocked storage: it lasts until a reload
+  }
+  function dropGuest() {
+    try { sessionStorage.removeItem(GUEST); sessionStorage.removeItem(memKey()); } catch (e) {}
+    guest = null;
+    addr = null;
+  }
+  function paintGuest() {
+    $("try-guest-bar").hidden = !guest;
+    $("try-who").textContent = guest ? "Throwaway key · testnet" : "Your wallet";
+    if (guest) { if (!$("try-bal").querySelector(".bal")) $("try-bal").innerHTML = '<p class="muted small">Fund the key in step 2 to see its test balances.</p>'; $("try-guest-addr").textContent = AH.short(addr, 6, 6); $("try-guest-addr").href = `${EXPERT}/account/${addr}`; }
+    else if (!addr) $("try-bal").innerHTML = '<p class="muted small">Connect a wallet, or try it without one, to see your test balances.</p>';
+  }
+
   // ---------- wallet adapter ----------
   // Varial (formerly Freighter; same browser API, global `freighterApi`) by default. A test harness may set window.__AH_TEST_WALLET__
   // ({connect, sign}) to drive the same code with a throwaway testnet key.
@@ -74,6 +100,11 @@
       return r.address;
     },
     async sign(xdr) {
+      if (guest) {
+        const tx = S().TransactionBuilder.fromXDR(xdr, S().Networks.TESTNET);
+        tx.sign(guest); // the signature is only valid on testnet
+        return tx.toXDR();
+      }
       const t = window.__AH_TEST_WALLET__;
       if (t) return t.sign(xdr);
       const r = await window.freighterApi.signTransaction(xdr, { networkPassphrase: S().Networks.TESTNET, address: addr });
@@ -176,10 +207,12 @@
 
   // ---------- local memory (per wallet) ----------
   const memKey = () => "ah-try-" + addr;
-  function mem() { try { return JSON.parse(localStorage.getItem(memKey()) || "{}"); } catch (e) { return {}; } }
+  const store = () => (guest ? sessionStorage : localStorage); // a throwaway key leaves nothing behind
+  function mem() { try { return JSON.parse(store().getItem(memKey()) || "{}"); } catch (e) { return {}; } }
+  function forget() { try { store().removeItem(memKey()); } catch (e) {} ["try-limit", "try-draw"].forEach((id) => delete $(id).dataset.touched); }
   function remember(patch) {
     const m = Object.assign(mem(), patch);
-    try { localStorage.setItem(memKey(), JSON.stringify(m)); } catch (e) {}
+    try { store().setItem(memKey(), JSON.stringify(m)); } catch (e) {}
     return m;
   }
 
@@ -256,13 +289,13 @@
       box.className = "ts-msg review";
       box.innerHTML = `<b>What happens when you sign<span class="t">${title.charAt(0).toUpperCase() + title.slice(1)}</span></b><ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul>
         <p class="muted">Network fee: up to ${fee} XLM (test XLM, from Friendbot). Testnet only: no real money moves.</p>
-        <div class="btns"><button class="btn solid" type="button" data-go>Sign in wallet</button><button class="btn ghost" type="button" data-cancel>Cancel</button></div>`;
+        <div class="btns"><button class="btn solid" type="button" data-go>${guest ? "Sign with the throwaway key" : "Sign in wallet"}</button><button class="btn ghost" type="button" data-cancel>Cancel</button></div>`;
       busy = false;
       box.querySelector("[data-cancel]").onclick = () => msg(n, "");
       box.querySelector("[data-go]").onclick = async () => {
         if (busy) return;
         busy = true;
-        msg(n, '<span class="spin"></span> Waiting for your wallet, then for the network (a few seconds)…');
+        msg(n, `<span class="spin"></span> ${guest ? "Signing with the throwaway key" : "Waiting for your wallet"}, then for the network (a few seconds)…`);
         try {
           const r = await send(tx);
           log(title, r.hash);
@@ -293,11 +326,46 @@
       refresh();
     } catch (e) {
       if (e.message === "NO_WALLET") {
-        msg(1, 'No wallet found. Install the Varial browser extension (formerly Freighter) from <a href="https://varialwallet.com/" target="_blank" rel="noopener">varialwallet.com</a>, create a wallet, set its network to <b>Testnet</b>, then reload this page.', "bad");
+        msg(1, 'No wallet found. You can <b>try it without a wallet</b> instead. Or install the Varial browser extension (formerly Freighter) from <a href="https://varialwallet.com/" target="_blank" rel="noopener">varialwallet.com</a>, create a wallet, set its network to <b>Testnet</b>, then reload this page.', "bad");
       } else if (e.message === "WRONG_NETWORK") {
         msg(1, "Your wallet is on the wrong network. Switch it to <b>Testnet</b> in the wallet's network settings, then connect again.", "bad");
       } else msg(1, e.message, "bad");
     }
+  }
+
+  function withoutWallet() {
+    if (busy) return;
+    makeGuest();
+    addr = guest.publicKey();
+    msg(1, "");
+    paintGuest();
+    refresh();
+  }
+
+  let sure = false;
+  async function leaveGuest() {
+    if (busy) return;
+    const m = mem();
+    let open = false;
+    try { open = !!m.advance && String((await read(dep.contracts.afterhours, "advance", [U64(m.advance)])).status) === "Active"; } catch (e) {}
+    if (open && !sure) {
+      sure = true;
+      $("try-guest-msg").textContent = "Your loan is still open. Repay it in step 7 to get your shares back, or press again to leave it: the pool will close it after its deadline.";
+      return;
+    }
+    sure = false;
+    $("try-guest-msg").textContent = "";
+    clearTimeout(tick);
+    clearInterval(winTimer);
+    winState = null;
+    dropGuest();
+    ["try-limit", "try-draw"].forEach((id) => delete $(id).dataset.touched);
+    $("try-log").innerHTML = "";
+    $("try-log-wrap").hidden = true;
+    for (let n = 1; n <= 8; n++) msg(n, "");
+    paintWindow();
+    paintGuest();
+    refresh();
   }
 
   async function friendbot() {
@@ -431,7 +499,7 @@
       [2, 3, 4, 5, 6, 7, 8].forEach((n) => setStep(n, "locked"));
       return;
     }
-    setStep(1, "done", `Connected: <a id="try-addr2" class="mono" href="${EXPERT}/account/${addr}" target="_blank" rel="noopener">${AH.short(addr, 6, 6)}</a>`);
+    setStep(1, "done", `${guest ? "Throwaway testnet key" : "Connected"}: <a id="try-addr2" class="mono" href="${EXPERT}/account/${addr}" target="_blank" rel="noopener">${AH.short(addr, 6, 6)}</a>`);
     const exists = await accountExists(addr);
     if (!exists) {
       setStep(2, "active");
@@ -531,6 +599,8 @@
       return;
     }
     $("try-connect").onclick = connect;
+    $("try-guest").onclick = withoutWallet;
+    $("try-guest-leave").onclick = leaveGuest;
     $("try-fund").onclick = friendbot;
     $("try-assets").onclick = async () => getAssets();
     $("try-lend-btn").onclick = lend;
@@ -539,8 +609,11 @@
     $("try-repay").onclick = repay;
     $("try-withdraw").onclick = withdraw;
     ["try-limit", "try-draw"].forEach((id) => $(id).addEventListener("input", () => { $(id).dataset.touched = "1"; }));
-    $("try-again-btn").onclick = () => { try { localStorage.removeItem(memKey()); } catch (e) {} ["try-limit", "try-draw"].forEach((id) => delete $(id).dataset.touched); refresh(); };
-    $("try-reset").onclick = () => { try { localStorage.removeItem(memKey()); } catch (e) {} ["try-limit", "try-draw"].forEach((id) => delete $(id).dataset.touched); refresh(); };
+    $("try-again-btn").onclick = () => { forget(); refresh(); };
+    $("try-reset").onclick = () => { forget(); refresh(); };
+    // A reload in the same tab keeps the throwaway key.
+    loadGuest();
+    if (guest) { addr = guest.publicKey(); paintGuest(); return refresh(); }
     // Reconnect silently if this site was already allowed in Freighter.
     try {
       const f = window.freighterApi;

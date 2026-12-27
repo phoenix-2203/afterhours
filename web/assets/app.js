@@ -150,7 +150,10 @@
     const el = $("p-wins");
     if (!ws.length) { el.innerHTML = '<div class="card"><p class="muted" style="margin:0">No live windows right now: every window has been repaid and withdrawn. Lend into one from the Try it tab.</p></div>'; return; }
     const t = now(), grace = Number(cfg.grace_secs);
-    el.innerHTML = ws.map((w) => {
+    // Newest first. Closed windows whose lenders never came back would pile up, so keep the last few.
+    const live = (w) => t < Number(w.cutoff) || BigInt(w.lent) > 0n || BigInt(w.pending_redemptions) > 0n;
+    const recent = ws.slice().reverse(), shown = recent.filter((w, i) => live(w) || i < 6), older = recent.length - shown.length;
+    el.innerHTML = shown.map((w) => {
       const cut = Number(w.cutoff), lent = BigInt(w.lent), res = BigInt(w.reserved), cash = BigInt(w.cash);
       const tot = lent + cash > 0n ? lent + cash : 1n;
       const pc = (x) => (Number((x * 10000n) / tot) / 100).toFixed(2) + "%";
@@ -162,7 +165,7 @@
         <div class="sbar"><i style="width:${pc(lent)};background:var(--usdc)"></i><i style="width:${pc(res)};background:var(--amber)"></i></div>
         <div class="wg"><div><span>Lent</span><b>${u(lent)}</b></div><div><span>Reserved</span><b>${u(res)}</b></div><div><span>Free</span><b>${u(cash - res > 0n ? cash - res : 0n)}</b></div><div><span>Coverage</span><b>${cov}</b></div></div>
         <div class="wfoot">${ic("clock", 14)}${foot}</div></div>`;
-    }).join("");
+    }).join("") + (older ? `<p class="muted small" style="margin:0">And ${older} older window${older === 1 ? "" : "s"}, closed: lenders can withdraw.</p>` : "");
   }
 
   function guards(cfg) {

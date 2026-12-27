@@ -229,3 +229,10 @@ ol.ts .btns { display: flex; gap: 12px; align-items: center; margin-top: 14px; f
 .rp-tbl { overflow-x: auto; }
 .page-h2 .eyebrow { display: block; line-height: 1.7; } .page-h2 .eyebrow .dot { margin-right: 8px; vertical-align: 1px; }
 .rp-url { white-space: nowrap; } @media (max-width: 620px) { .rp-ft { flex-direction: column; gap: 6px; } .rp-url { white-space: normal; } }
+
+/* Try it without a wallet: a label that stays in view while a throwaway key is in use. */
+.guest { display: flex; gap: 14px; align-items: flex-start; border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); background: color-mix(in srgb, var(--amber) 7%, transparent); border-radius: 18px; padding: 14px 18px; margin-bottom: 22px; font-size: 14.5px; line-height: 1.5; }
+.guest[hidden] { display: none; }
+.guest > div { flex: 1; min-width: 0; } .guest .chip2, .guest .linkbtn { flex: none; white-space: nowrap; }
+#try-guest-msg:empty { display: none; } #try-guest-msg { margin-top: 8px; color: var(--amber); }
+@media (max-width: 720px) { .guest { flex-direction: column; gap: 10px; } }
