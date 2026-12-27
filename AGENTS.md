@@ -18,7 +18,9 @@ Facts for automated tools working in this repository.
 | `agent/afterhours_agent/` | Shared Python core for both; signs through the Stellar CLI keystore by alias |
 | `scripts/agent_demo.py` | Testnet scene: an MCP client draws from a standby line; writes `deployments/<network>.agent.json` |
 | `scripts/nav_keeper.py` | Testnet price keeper run by `.github/workflows/nav-keeper.yml` (needs the `NAV_SIGNER_SEEDS` secret) |
-| `web/assets/wallet.js` | The Try it page: Varial (formerly Freighter) wallet flow from faucet to withdrawal; `deployments/<network>.try.json` records a full run |
+| `scripts/overdue_keeper.py` | Testnet keeper that closes overdue loans: `mature`, the mock transfer agent's `settle`, the pool's `settle`. Run by `.github/workflows/overdue-keeper.yml` (needs the `OPERATOR_SECRET` secret); `--dry-run` only reports. `deployments/<network>.overdue.json` records the first run |
+| `scripts/txstatus.py` | Looks a transaction up on RPC, then on Horizon once RPC has forgotten it (about a week); used by `verify.sh` and `build_web.sh` |
+| `web/assets/wallet.js` | The Try it page: Varial (formerly Freighter) wallet flow from faucet to withdrawal, or the same steps with a throwaway testnet key kept in the tab; `deployments/<network>.try.json` records a full run |
 | `scripts/mainnet_proof.py` | Read-only BENJI facts from mainnet Horizon; writes `deployments/mainnet-proof.json` |
 | `deployments/` | Public contract IDs and demo tx hashes. `*.secret` files are git-ignored |
 

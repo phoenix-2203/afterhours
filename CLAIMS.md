@@ -1,6 +1,6 @@
 # Claims and evidence
 
-Every claim below has a unit test and, where it happens on-chain, a testnet transaction. Re-check all of it with one command (it reruns the tests, then confirms every recorded transaction on testnet RPC):
+Every claim below has a unit test and, where it happens on-chain, a testnet transaction. Re-check all of it with one command (it reruns the tests, then confirms every recorded transaction on testnet RPC, or on Horizon once RPC has forgotten it):
 
 ```sh
 ./scripts/verify.sh
@@ -93,20 +93,31 @@ Run by `./scripts/agent_demo.py`, which talks to `agent/mcp_server.py` over MCP 
 | The agent repays with a buffer and the excess is refunded on-chain | [f90db6458a…](https://stellar.expert/explorer/testnet/tx/f90db6458a4188297d7230dec28cc532aabd190bae1cccd3722ea7e35d103499) (paid 250.0011416) |
 | The agent never handles a secret key | Signing goes through the Stellar CLI keystore by alias (`agent/afterhours_agent/__init__.py`) |
 
+## Overdue loans on the live pool
+
+Anyone can use the testnet pool, so some borrowers walk away. `scripts/overdue_keeper.py` closes what they leave behind (scheduled by `.github/workflows/overdue-keeper.yml`). `mature()` and the pool's `settle()` can be called by anyone; the mock transfer agent's `settle()` stands in for the fund's back office and needs its operator key. The first run, on 27 December 2026, closed loan #7, which had been overdue since 18 December. Until then nobody had called `mature()`, so its lender could not withdraw.
+
+| Step | Testnet evidence |
+| --- | --- |
+| close_line #9 (expired) | [35bc17ee1f…](https://stellar.expert/explorer/testnet/tx/35bc17ee1f4d6e5518e0600a3853bab8c23c9ad6185dc9131c8be2f5739e8e23) |
+| mature loan #7 | [6d9dfc15bd…](https://stellar.expert/explorer/testnet/tx/6d9dfc15bd624a56e29aa7d9171bf1a50d210edbe8afb3a8b5b4c5baea53ef40) |
+| transfer agent settles the redemption of loan #7 | [0475cccf08…](https://stellar.expert/explorer/testnet/tx/0475cccf08ce93fa8abac5970f913fd1f851e2a01d20931376f0fae4ae9d4eff) |
+| settle loan #7: lenders paid, loan closed | [db5fc2e4de…](https://stellar.expert/explorer/testnet/tx/db5fc2e4de6896ab95553c2b2603581b49828b6efaa558c7078f88886a50240a) |
+
 ## Mainnet evidence for the problem
 
-Read-only, from Stellar's public Horizon API (`./scripts/mainnet_proof.py`, saved to `deployments/mainnet-proof.json`, as of 2026-12-14):
+Read-only, from Stellar's public Horizon API (`./scripts/mainnet_proof.py`, saved to `deployments/mainnet-proof.json`, as of 2026-12-27):
 
 | Fact about the real BENJI asset (`BENJI:GBH…ZIW5`) | Value |
 | --- | --- |
-| Wallets the issuer has approved to hold it | 1,411 |
-| BENJI held by approved wallets | 1,150,125,046 |
+| Wallets the issuer has approved to hold it | 1,417 |
+| BENJI held by approved wallets | 1,069,062,581 |
 | Issuer controls switched on | auth required, revocable, clawback |
 | BENJI held in any smart contract | 0 |
-| Issuer payments of BENJI over the weekend of 2026-12-12–2026-12-14 (UTC) | 2,030 payments, 256,136 BENJI, to 1,015 holders |
+| Issuer payments of BENJI over the weekend of 2026-12-19–2026-12-21 (UTC) | 2,034 payments, 231,514 BENJI, to 1,017 holders |
 
 Cash redemptions wait for a business day, so none of that weekend BENJI could become cash before Monday. Reading the weekend payments as dividends paid in new shares is an inference: BENJI pays its daily dividend that way, and subscriptions and redemptions don't settle on weekends. The live figures move: the web page reads them fresh from Horizon.
 
 ## What is mocked
 
-On testnet, TMMF (the fund share) and TUSDC are test assets issued by deploy-script accounts, a contract (`mock_transfer_agent`) plays the fund's transfer agent, and the NAV is signed by keys `deploy.sh` generates. Demo windows are 10 minutes (production: daily cutoffs and weekend windows of about 72 hours), so demo fees are tiny. For the Try it page, the mock transfer agent has a testnet-only faucet that approves any wallet once and sends test assets daily; a GitHub Actions job re-signs the testnet price (fixed at 1.0) twice a day. The hackathon organizers confirmed that clearly labelled mocks are acceptable.
+On testnet, TMMF (the fund share) and TUSDC are test assets issued by deploy-script accounts, a contract (`mock_transfer_agent`) plays the fund's transfer agent, and the NAV is signed by keys `deploy.sh` generates. Demo windows are 10 minutes (production: daily cutoffs and weekend windows of about 72 hours), so demo fees are tiny. For the Try it page, the mock transfer agent has a testnet-only faucet that approves any wallet once and sends test assets daily; one GitHub Actions job re-signs the testnet price (fixed at 1.0) twice a day, and another closes overdue loans. The hackathon organizers confirmed that clearly labelled mocks are acceptable.

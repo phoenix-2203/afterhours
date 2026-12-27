@@ -4,11 +4,11 @@
 
 [![The Try it page on Stellar testnet: a review of "Draw 250.00 TUSDC from line #8" listing what signing does and the network fee, before the wallet opens](docs/screens/try-draw.png)](https://phoenix-2203.github.io/afterhours/app/#try)
 
-**Try it in five minutes:** open [the Try it page](https://phoenix-2203.github.io/afterhours/app/#try) with the Varial wallet (formerly Freighter) on testnet. A test faucet approves your wallet and gives it fund shares and test USDC; then you lend, open a standby line against your shares, draw, repay and get every share back. Each step shows what you'll sign, and the fee, before the wallet opens.
+**Try it in five minutes, no wallet needed:** open [the Try it page](https://phoenix-2203.github.io/afterhours/app/#try) and press **Try it without a wallet**. It makes a throwaway testnet key that stays in that browser tab. Or connect the Varial wallet (formerly Freighter) on testnet. A test faucet approves you and gives you fund shares and test USDC; then you lend, open a standby line against your shares, draw, repay and get every share back. Each step shows what you'll sign, and the fee, before anything is signed.
 
 | | |
 |---|---|
-| **Live** | [Site](https://phoenix-2203.github.io/afterhours/) · [Try it from your wallet](https://phoenix-2203.github.io/afterhours/app/#try) · [Live pool](https://phoenix-2203.github.io/afterhours/app/), read from the contract · Mirror on Vercel: [afterhoursfinance.vercel.app](https://afterhoursfinance.vercel.app/) |
+| **Live** | [Site](https://phoenix-2203.github.io/afterhours/) · [Try it, no wallet needed](https://phoenix-2203.github.io/afterhours/app/#try) · [Live pool](https://phoenix-2203.github.io/afterhours/app/), read from the contract · Mirror on Vercel: [afterhoursfinance.vercel.app](https://afterhoursfinance.vercel.app/) |
 | **Network** | Stellar testnet, release [v0.1.2](https://github.com/phoenix-2203/afterhours/releases/tag/v0.1.2), built and attested by GitHub Actions |
 | **Proof** | 129 tests · 45 of 45 testnet transactions checked by one read-only command, `./scripts/verify.sh` · every claim mapped to its test and transaction in [CLAIMS.md](CLAIMS.md) |
 | **Demo video** | [Watch on YouTube](https://youtu.be/233KyTj-8So) (2:33) |
@@ -21,9 +21,9 @@ Jump to: [Problem](#the-problem) · [One line's life](#one-standby-lines-life) �
 
 Tokenized fund shares move on Stellar every day of the week, but turning them into cash waits for the fund's next business-day cutoff.
 
-- **BENJI**, the largest tokenized fund on Stellar, is held by **1,411 wallets** the issuer has approved, and **0 BENJI sits in any smart contract** ([`mainnet-proof.json`](deployments/mainnet-proof.json), read from Stellar Horizon by [`scripts/mainnet_proof.py`](scripts/mainnet_proof.py)).
-- Over the weekend of 12 December 2026 the issuer made **2,030 payments (256,136 BENJI) to 1,015 holders**. None of it could become cash before Monday. (Reading those payments as dividends paid in new shares is our inference.)
-- Nothing on-chain lends against these shares, because they are permissioned: the issuer can freeze and claw back, and an ordinary lending pool liquidates by selling to anyone.
+- **BENJI**, the largest tokenized fund on Stellar, is held by **1,417 wallets** the issuer has approved, and **0 BENJI sits in any smart contract** ([`mainnet-proof.json`](deployments/mainnet-proof.json), read from Stellar Horizon on 27 December 2026 by [`scripts/mainnet_proof.py`](scripts/mainnet_proof.py)).
+- Over the weekend of 19 December 2026 the issuer made **2,034 payments (231,514 BENJI) to 1,017 holders**. None of it could become cash before Monday. (Reading those payments as dividends paid in new shares is our inference.)
+- Other lending markets exist on Stellar, but none of their contracts holds any BENJI. The shares are permissioned: the issuer can freeze and claw back, and an ordinary lending pool liquidates by selling to anyone.
 - So a holder who needs dollars on a Saturday sells yield-bearing shares and buys them back later, or waits.
 
 Tokenized funds and treasuries on Stellar passed $5 billion during 2026 ([Full Orbit brief](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail)). Afterhours makes those shares useful outside business hours.
@@ -71,6 +71,8 @@ The [Try it page](https://phoenix-2203.github.io/afterhours/app/#try), driven en
 | Draw 250 TUSDC | [`f63d2211…`](https://stellar.expert/explorer/testnet/tx/f63d22111778f3716c99a9fa693b2b0c6144129a945ebe382654a596993cf2a6) |
 | Repay: every pledged share comes back | [`42fbd028…`](https://stellar.expert/explorer/testnet/tx/42fbd0282544c5b70c3aa59d89b17b3a346aee364134e6cbb9fea643df6ce17e) |
 | Withdraw as the lender after the cutoff | [`b119478c…`](https://stellar.expert/explorer/testnet/tx/b119478cf52cf421edf16daf50a69e69c19e9c16bbcee35d6038e72d4ee29c94) |
+
+The same steps also ran on 27 December 2026 through **Try it without a wallet**, with the page's own throwaway key ([`GCPTD6…JQBH`](https://stellar.expert/explorer/testnet/account/GCPTD6GI2GVMT4AFHJRHYO6AC4EODNQMLLY6GNWJU5RHNA6U7FECJQBH)).
 
 On the page you play both sides, lender and borrower, so nobody else has to be online. The demo video shows a second run of the same page, recorded on Saturday 19 December 2026 at 01:31 UTC.
 
@@ -221,10 +223,10 @@ Each bug below got a regression test that failed first:
 
 - **Not audited; testnet only.** [RISK.md](RISK.md) maps the design to the SDF's DeFi security standards.
 - **Demo windows are 10 minutes,** so demo fees are tiny. Production would use daily cutoffs and weekend windows of about 72 hours.
-- **Someone has to call `mature`** before a cutoff; if nobody does, the redemption settles one cutoff later and lenders wait longer.
+- **Someone has to call `mature`** before a cutoff; if nobody does, the redemption settles one cutoff later and lenders wait longer. That happened here: a loan left on 18 December stayed open until 27 December. A scheduled job now closes overdue loans on the testnet pool ([`overdue_keeper.py`](scripts/overdue_keeper.py), [transactions](CLAIMS.md#overdue-loans-on-the-live-pool)). It also acts as the mock transfer agent's back office, so it needs that testnet operator key. GitHub can start scheduled jobs late.
 - **A price drop beyond the 0.5% haircut** between maturity and settlement is a real loss: the reserve takes it first, then that window's lenders.
 - **A pause also stops draws on standby lines.**
-- **The Try it page supports Varial only** for now. Any wallet works from a terminal with the Stellar CLI.
+- **Varial is the only wallet the Try it page connects to** for now. Without it, the page can use a throwaway testnet key, kept in that tab's session storage. Any wallet works from a terminal with the Stellar CLI.
 
 ## For AI agents
 
@@ -286,7 +288,7 @@ web/ (static site) ──► Horizon (mainnet BENJI)        agent/ (CLI plugin, 
 
 | | |
 |---|---|
-| **Now** (built) | Testnet prototype with a mock fund and transfer agent; the wallet Try it page, faucet and price keeper; agent tools; release v0.1.2 attested |
+| **Now** (built) | Testnet prototype with a mock fund and transfer agent; the Try it page (with or without a wallet), faucet, price keeper and overdue-loan keeper; agent tools; release v0.1.2 attested |
 | **Next** (plan) | A pilot with a fund issuer's transfer agent on testnet; an independent security audit; a keeper that calls `mature` and `settle` on time |
 | **Later** (plan) | Mainnet with real fund shares (BENJI, SWEEP or Spiko on Stellar), a second price source beside the signed NAV, and USDC after hours every weekend |
 

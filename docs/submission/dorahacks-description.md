@@ -1,6 +1,6 @@
 **Borrow USDC at any hour against tokenized money-market fund shares on Stellar. You keep the shares, and nothing is ever liquidated.**
 
-[Try it from your own wallet (testnet)](https://phoenix-2203.github.io/afterhours/app/#try) · [Live site](https://phoenix-2203.github.io/afterhours/) · [Demo video (2:33)](https://youtu.be/233KyTj-8So) · [GitHub](https://github.com/phoenix-2203/afterhours)
+[Try it, no wallet needed (testnet)](https://phoenix-2203.github.io/afterhours/app/#try) · [Live site](https://phoenix-2203.github.io/afterhours/) · [Demo video (2:33)](https://youtu.be/233KyTj-8So) · [GitHub](https://github.com/phoenix-2203/afterhours)
 
 https://youtu.be/233KyTj-8So
 
@@ -8,9 +8,9 @@ https://youtu.be/233KyTj-8So
 
 Tokenized fund shares move on Stellar every day, but turning them into cash waits for the fund's next business-day cutoff.
 
-- BENJI, the largest tokenized fund on Stellar, is held by **1,411 approved wallets**, and **0 BENJI sits in any smart contract** (read from Stellar Horizon by `scripts/mainnet_proof.py`).
-- Over the weekend of 12 December 2026 its issuer made **2,030 payments to 1,015 holders**. None of it could become cash before Monday.
-- Nothing on-chain lends against these shares. They are permissioned (the issuer can freeze and claw back), and an ordinary lending pool liquidates by selling to anyone.
+- BENJI, the largest tokenized fund on Stellar, is held by **1,417 approved wallets**, and **0 BENJI sits in any smart contract** (read from Stellar Horizon on 27 December 2026 by `scripts/mainnet_proof.py`).
+- Over the weekend of 19 December 2026 its issuer made **2,034 payments to 1,017 holders**. None of it could become cash before Monday.
+- Other lending markets exist on Stellar, but none of their contracts holds any BENJI. The shares are permissioned (the issuer can freeze and claw back), and an ordinary lending pool liquidates by selling to anyone.
 
 So a holder who needs dollars on a Saturday sells yield-bearing shares, or waits.
 
@@ -37,7 +37,7 @@ So a holder who needs dollars on a Saturday sells yield-bearing shares, or waits
 - **Stellar Asset Contracts** for every share and USDC movement.
 - **ML-DSA-65 verification** (Protocol 30) for the post-quantum line guardian.
 - A **Stellar CLI plugin** (`stellar afterhours …`) and an **MCP server** for AI agents.
-- **Varial wallet** on the Try it page; Horizon and Soroban RPC read live in the browser.
+- **Varial wallet** on the Try it page, or a throwaway test key if you have no wallet; Horizon and Soroban RPC read live in the browser.
 
 ## Proof
 
@@ -56,7 +56,7 @@ All transaction hashes are in the [README](https://github.com/phoenix-2203/after
 
 ## What is mocked
 
-On testnet, the fund token (TMMF), USDC (TUSDC), the fund's transfer agent and the price signers are labelled stand-ins; the organisers confirmed mocks are fine. A testnet faucet approves any wallet and hands out test shares so anyone can try it. Not audited.
+On testnet, the fund token (TMMF), USDC (TUSDC), the fund's transfer agent and the price signers are labelled stand-ins; the organisers confirmed mocks are fine. A testnet faucet approves any wallet and hands out test shares so anyone can try it. A scheduled job closes loans that testers leave overdue. Not audited.
 
 ## Run it
 
