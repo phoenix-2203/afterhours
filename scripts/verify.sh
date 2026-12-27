@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Re-check every claim: run the test suite, then confirm each recorded demo
-# transaction succeeded on-chain by asking a public RPC node.
+# transaction succeeded on-chain by asking a public RPC node, or Horizon for
+# the ones older than the week or so that RPC nodes keep.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NETWORK="${NETWORK:-testnet}"
@@ -9,16 +10,20 @@ DEMO="deployments/$NETWORK.demo.json"
 AGENT="deployments/$NETWORK.agent.json"
 PQ="deployments/$NETWORK.pq.json"
 TRY="deployments/$NETWORK.try.json"
+KEEPER="deployments/$NETWORK.overdue.json"
+export RPC
 
 echo "== Unit tests"
 cargo test --workspace --quiet 2>&1 | grep -E "^test result" | awk '{p+=$4; f+=$6} END {printf "   %d passed, %d failed\n", p, f; if (f>0) exit 1}'
 
-echo "== On-chain transactions ($NETWORK, via $RPC)"
-python3 - "$DEMO" "$RPC" "$AGENT" "$PQ" "$TRY" <<'PY'
-import json, sys, urllib.request
+echo "== On-chain transactions ($NETWORK, via $RPC, then Horizon)"
+python3 - "$DEMO" "$AGENT" "$PQ" "$TRY" "$KEEPER" <<'PY'
+import json, os, sys
 
-import os
-demo, rpc, agent, pq, tri = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+sys.path.insert(0, "scripts")
+from txstatus import status as tx_status
+
+demo, agent, pq, tri, keeper = sys.argv[1:6]
 steps = json.load(open(demo))["steps"]
 if os.path.exists(agent):
     a = json.load(open(agent))
@@ -38,14 +43,17 @@ for s in steps:
     if "rejected" in s:
         print(f"   [rejected as designed] {s['step']}: {s['rejected']}")
         continue
-    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "getTransaction",
-                       "params": {"hash": s["tx"]}}).encode()
-    req = urllib.request.Request(rpc, body, {"Content-Type": "application/json",
-                                             "User-Agent": "afterhours-verify"})
-    status = json.load(urllib.request.urlopen(req, timeout=30))["result"].get("status")
+    status, _ = tx_status(s["tx"])
     ok = status == "SUCCESS"
     bad += not ok
     print(f"   [{'ok' if ok else status}] {s['step']}  {s['tx'][:16]}…")
 print(f"   {len(steps) - bad} of {len(steps)} checks passed")
+if os.path.exists(keeper):
+    print("== Overdue loans closed by scripts/overdue_keeper.py")
+    late = json.load(open(keeper))["steps"]
+    for s in late:
+        status, _ = tx_status(s["tx"])
+        bad += status != "SUCCESS"
+        print(f"   [{'ok' if status == 'SUCCESS' else status}] {s['step']}  {s['tx'][:16]}…")
 sys.exit(1 if bad else 0)
 PY

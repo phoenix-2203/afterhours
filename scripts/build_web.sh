@@ -9,16 +9,10 @@ for f in "$NETWORK.json" "$NETWORK.demo.json" "$NETWORK.agent.json" "$NETWORK.pq
   [ -f "deployments/$f" ] && cp "deployments/$f" web/data/
 done
 python3 - "$NETWORK" <<'PY'
-import glob, json, os, re, sys, urllib.request
+import glob, json, os, re, sys
 net = sys.argv[1]
-RPC = os.environ.get("RPC", "https://soroban-testnet.stellar.org")
-
-def rpc_status(h):
-    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "getTransaction",
-                       "params": {"hash": h}}).encode()
-    req = urllib.request.Request(RPC, body, {"Content-Type": "application/json",
-                                             "User-Agent": "afterhours-build"})
-    return json.load(urllib.request.urlopen(req, timeout=30))["result"].get("status")
+sys.path.insert(0, "scripts")
+from txstatus import status
 tests = sum(len(re.findall(r"#\[test\]", open(f).read()))
             for f in glob.glob("contracts/**/*.rs", recursive=True))
 ok = total = 0
@@ -37,7 +31,9 @@ for name in ("demo", "agent", "pq", "try"):
             ok += 1  # a designed rejection: nothing was submitted
         elif s.get("tx"):
             total += 1
-            ok += rpc_status(s["tx"]) == "SUCCESS"
+            ok += status(s["tx"])[0] == "SUCCESS"
+if ok < total:
+    sys.exit(f"only {ok} of {total} recorded transactions confirmed: not publishing a wrong count")
 json.dump({"tests": tests, "onchain_ok": ok, "onchain_total": total}, open("web/data/stats.json", "w"))
 print(f"tests={tests} onchain={ok}/{total}")
 PY
