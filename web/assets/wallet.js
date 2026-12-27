@@ -295,7 +295,7 @@
       box.querySelector("[data-go]").onclick = async () => {
         if (busy) return;
         busy = true;
-        msg(n, `<span class="spin"></span> ${guest ? "Signing with the throwaway key" : "Waiting for your wallet"}, then for the network (a few seconds)…`);
+        msg(n, `<span class="spin"></span> ${guest ? "Signing with the throwaway key, then waiting for the network (a few seconds)…" : "Waiting for you to approve it in Varial, then for the network. No pop-up? Open the Varial extension."}`);
         try {
           const r = await send(tx);
           log(title, r.hash);
@@ -319,7 +319,9 @@
   async function connect() {
     msg(1, '<span class="spin"></span> Asking your wallet…');
     try {
-      addr = await wallet.connect();
+      const a = await wallet.connect();
+      if (guest) return; // they chose the throwaway key while the wallet was asking
+      addr = a;
       $("try-addr").textContent = AH.short(addr, 6, 6);
       $("try-addr").href = `${EXPERT}/account/${addr}`;
       msg(1, "");
@@ -333,8 +335,27 @@
     }
   }
 
+  // Switching between Varial and the throwaway key: nothing of one may show under the other.
+  function clearRound() {
+    clearTimeout(tick);
+    clearInterval(winTimer);
+    winState = null;
+    ["try-limit", "try-draw"].forEach((id) => delete $(id).dataset.touched);
+    $("try-log").innerHTML = "";
+    $("try-log-wrap").hidden = true;
+    $("try-again").hidden = true;
+    for (let n = 1; n <= 8; n++) msg(n, "");
+    paintWindow();
+  }
+
   function withoutWallet() {
-    if (busy) return;
+    if (guest) return;
+    if (busy) {
+      const el = $("ts-1").querySelector("[data-guest-wait]");
+      if (el) el.textContent = " Finish or cancel the open wallet request first.";
+      return;
+    }
+    clearRound();
     makeGuest();
     addr = guest.publicKey();
     msg(1, "");
@@ -355,15 +376,8 @@
     }
     sure = false;
     $("try-guest-msg").textContent = "";
-    clearTimeout(tick);
-    clearInterval(winTimer);
-    winState = null;
+    clearRound();
     dropGuest();
-    ["try-limit", "try-draw"].forEach((id) => delete $(id).dataset.touched);
-    $("try-log").innerHTML = "";
-    $("try-log-wrap").hidden = true;
-    for (let n = 1; n <= 8; n++) msg(n, "");
-    paintWindow();
     paintGuest();
     refresh();
   }
@@ -494,19 +508,23 @@
   let tick;
   async function refresh() {
     clearTimeout(tick);
+    const who = addr, gone = () => addr !== who; // switched key while we were reading: that screen is not ours
     if (!addr) {
       setStep(1, "active");
       [2, 3, 4, 5, 6, 7, 8].forEach((n) => setStep(n, "locked"));
       return;
     }
-    setStep(1, "done", `${guest ? "Throwaway testnet key" : "Connected"}: <a id="try-addr2" class="mono" href="${EXPERT}/account/${addr}" target="_blank" rel="noopener">${AH.short(addr, 6, 6)}</a>`);
+    setStep(1, "done", `${guest ? "Throwaway testnet key" : "Connected"}: <a id="try-addr2" class="mono" href="${EXPERT}/account/${addr}" target="_blank" rel="noopener">${AH.short(addr, 6, 6)}</a>` +
+      (guest ? "" : ' · <button class="linkbtn" type="button" data-guest>Try it without a wallet instead</button><span data-guest-wait></span>'));
     const exists = await accountExists(addr);
+    if (gone()) return;
     if (!exists) {
       setStep(2, "active");
       [3, 4, 5, 6, 7, 8].forEach((n) => setStep(n, "locked"));
       return;
     }
     const b = await balances();
+    if (gone()) return;
     setStep(2, "done", `${units(b.xlm, 2)} test XLM`);
     renderBalances(b);
 
@@ -526,6 +544,7 @@
     const lentHere = m.window && m.window === w.cutoff;
     const myUnits = m.window ? BigInt(await read(dep.contracts.afterhours, "lp_units", [U64(m.window), A(addr)])) : 0n;
 
+    if (gone()) return;
     // Step 4: lend
     if (m.window && (myUnits > 0n || m.withdrawn)) {
       setStep(4, "done", `Lent into the window ending ${AH.utc(m.window)}`);
@@ -551,6 +570,7 @@
       }
     } else setStep(5, "locked", m.window && !lentHere && !(m.line) ? "That window has closed to new loans. Lend into the next one (step 4)." : "");
 
+    if (gone()) return;
     // Step 6: draw
     const drawn = line ? BigInt(line.drawn) : 0n;
     if (lineLive && m.advance) setStep(6, "done", `Drew ${units(drawn)} of ${units(line.limit)} TUSDC · advance #${m.advance}${drawn >= BigInt(line.limit) ? " · line fully used" : ""}`);
@@ -582,6 +602,7 @@
       else setStep(8, "active");
     } else setStep(8, "locked");
 
+    if (gone()) return;
     // A finished round (or one whose window has passed): offer a fresh start.
     const finished = (m.withdrawn && myUnits === 0n) || (m.window && t >= m.window && (!adv || st !== "Active") && myUnits === 0n);
     $("try-again").hidden = !finished;
@@ -600,6 +621,8 @@
     }
     $("try-connect").onclick = connect;
     $("try-guest").onclick = withoutWallet;
+    // This link is redrawn on every refresh, so listen on the step itself.
+    $("ts-1").addEventListener("click", (e) => { if (e.target.closest("[data-guest]")) withoutWallet(); });
     $("try-guest-leave").onclick = leaveGuest;
     $("try-fund").onclick = friendbot;
     $("try-assets").onclick = async () => getAssets();
@@ -621,11 +644,12 @@
         const ok = await withTimeout(f.isAllowed(), 3000, "x");
         if (ok && ok.isAllowed) {
           const a = await withTimeout(f.getAddress(), 3000, "x");
-          if (a && a.address) addr = a.address;
+          // They may have pressed a button while the wallet was still answering.
+          if (a && a.address && !guest && !addr) addr = a.address;
         }
       }
     } catch (e) {}
-    refresh();
+    if (!guest) refresh();
   }
 
   window.AHTry = { init };
