@@ -1,0 +1,24 @@
+{
+  "steps": [
+    {
+      "step": "close_line #9 (expired)",
+      "tx": "35bc17ee1f4d6e5518e0600a3853bab8c23c9ad6185dc9131c8be2f5739e8e23",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/35bc17ee1f4d6e5518e0600a3853bab8c23c9ad6185dc9131c8be2f5739e8e23"
+    },
+    {
+      "step": "mature loan #7",
+      "tx": "6d9dfc15bd624a56e29aa7d9171bf1a50d210edbe8afb3a8b5b4c5baea53ef40",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6d9dfc15bd624a56e29aa7d9171bf1a50d210edbe8afb3a8b5b4c5baea53ef40"
+    },
+    {
+      "step": "transfer agent settles the redemption of loan #7",
+      "tx": "0475cccf08ce93fa8abac5970f913fd1f851e2a01d20931376f0fae4ae9d4eff",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0475cccf08ce93fa8abac5970f913fd1f851e2a01d20931376f0fae4ae9d4eff"
+    },
+    {
+      "step": "settle loan #7: lenders paid, loan closed",
+      "tx": "db5fc2e4de6896ab95553c2b2603581b49828b6efaa558c7078f88886a50240a",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/db5fc2e4de6896ab95553c2b2603581b49828b6efaa558c7078f88886a50240a"
+    }
+  ]
+}

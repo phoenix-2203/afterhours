@@ -11,6 +11,7 @@
 | Fund issuer / transfer agent | Approve or freeze wallets (including the pool), claw back shares, settle redemptions | Be prevented by the pool: these are the issuer's legal controls. The pool detects them (`sync`) and pauses |
 | Testnet faucet (mock transfer agent only) | Approve any wallet that signs for itself, once, and send it 1,000 test shares and 2,000 test USDC a day | Re-approve a wallet the issuer froze, claim for another wallet, or touch the pool. A real transfer agent has no such function |
 | Testnet price keeper (GitHub Actions) | Re-sign the fixed testnet price twice a day with the testnet signer keys, kept as a repository secret | Publish outside the pool's band and still back lending |
+| Testnet overdue-loan keeper (GitHub Actions) | Call `mature` and `settle` like anyone else; settle redemptions as the mock transfer agent, with its testnet operator key kept as a repository secret | Touch the pool's money. If stolen, that key could approve, freeze or claw back mock fund shares, as an issuer could |
 
 All pool parameters are fixed at deployment. There is no upgrade function.
 

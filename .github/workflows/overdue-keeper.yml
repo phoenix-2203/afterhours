@@ -1,0 +1,37 @@
+name: overdue-keeper
+
+# Testnet: closes every overdue loan on the live pool (scripts/overdue_keeper.py).
+# mature() and the pool's settle() can be called by anyone; the mock transfer
+# agent's settle() needs the OPERATOR_SECRET repository secret (a testnet key).
+# GitHub often starts scheduled jobs late, so each run watches for 50 minutes
+# and the next one waits its turn.
+on:
+  schedule:
+    - cron: "7,27,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: overdue-keeper
+  cancel-in-progress: false
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install stellar-sdk==17.0.2
+      - name: Close overdue loans
+        env:
+          OPERATOR_SECRET: ${{ secrets.OPERATOR_SECRET }}
+        run: |
+          if [ -z "$OPERATOR_SECRET" ]; then
+            echo "::warning::OPERATOR_SECRET is not set, so redemptions can't be settled. Add it in Settings → Secrets and variables → Actions."
+          fi
+          python3 scripts/overdue_keeper.py --watch 50
