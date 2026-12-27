@@ -36,9 +36,11 @@
     if (snap) {
       countUp($("m-weekend"), snap.weekend.issuer_payments, (v) => AH.num(Math.round(v)));
       $("p-weekend").textContent = AH.num(snap.weekend.issuer_payments);
+      const day = new Date(snap.weekend.from).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
       $("m-weekdate").textContent = "weekend of " + snap.weekend.from.slice(0, 10);
+      $("p-weekdate").textContent = day;
       $("m-weekend-label").textContent =
-        `BENJI payouts to ${AH.num(snap.weekend.holders_paid)} holders last weekend (${AH.num(Math.round(snap.weekend.benji_paid))} BENJI) that nobody could cash before Monday`;
+        `BENJI payouts to ${AH.num(snap.weekend.holders_paid)} holders over the weekend of ${day} (${AH.num(Math.round(snap.weekend.benji_paid))} BENJI) that nobody could cash before Monday`;
     }
     let a, live = true;
     try {

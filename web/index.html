@@ -46,7 +46,7 @@
     <h1>Cash after hours.<br><span class="gold-text">Without selling a share.</span></h1>
     <p class="lede">Borrow USDC against tokenized money-market fund shares in seconds, even on a Sunday, and keep the yield. Repay by Monday, or the fund redeems only what you owe.</p>
     <div class="btns">
-      <a class="btn solid" href="app/#try">Try it with your wallet</a>
+      <a class="btn solid" href="app/#try">Try it, no wallet needed</a>
       <a class="btn" href="#calculator">Price a weekend</a>
       <a class="btn" href="https://youtu.be/233KyTj-8So" target="_blank" rel="noopener">Watch the demo (2:33)</a>
     </div>
@@ -100,8 +100,8 @@
 <section style="padding:96px 0 0">
   <div class="wrap">
     <div class="stats" aria-live="polite" data-stagger>
-      <div><b class="fund" id="m-weekend">2,030</b><span id="m-weekend-label">BENJI payouts last weekend that nobody could turn into cash before Monday</span></div>
-      <div><b id="m-holders">1,411</b><span>wallets the issuer has approved to hold BENJI</span></div>
+      <div><b class="fund" id="m-weekend">2,034</b><span id="m-weekend-label">BENJI payouts over the weekend of 19 December that nobody could turn into cash before Monday</span></div>
+      <div><b id="m-holders">1,417</b><span>wallets the issuer has approved to hold BENJI</span></div>
       <div><b id="m-supply">—</b><span>BENJI held by those wallets</span></div>
       <div><b id="m-contracts">0</b><span>BENJI in any smart contract today</span></div>
     </div>
@@ -135,8 +135,8 @@
   <div class="wrap">
     <div class="sec-h" data-reveal><h2>Tokenized funds trade around the clock. <span class="soft">Their cash still keeps office hours.</span></h2></div>
     <div class="grid3" data-stagger>
-      <div><div class="ico">01</div><h3>Cash waits for a business day</h3><p>Redeeming shares waits for the transfer agent's next cutoff. Last weekend the issuer paid <b class="mono" id="p-weekend">2,030</b> dividends as new shares, and none could become cash before Monday.</p><div class="via">Horizon payments from the BENJI issuer; reading them as dividends is our inference</div></div>
-      <div><div class="ico">02</div><h3>Nothing on-chain lends against them</h3><p><b class="mono" id="p-contracts">0</b> BENJI sits in any smart contract, held by <b class="mono" id="p-holders">1,411</b> approved wallets. The issuer can freeze and claw back, so a pool that liquidates by selling to anyone can't hold them.</p><div class="via">Horizon asset stats · <a href="https://stellar.expert/explorer/public/asset/BENJI-GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5">StellarExpert</a></div></div>
+      <div><div class="ico">01</div><h3>Cash waits for a business day</h3><p>Redeeming shares waits for the transfer agent's next cutoff. Over the weekend of <span id="p-weekdate">19 December</span> the issuer paid <b class="mono" id="p-weekend">2,034</b> dividends as new shares, and none could become cash before Monday.</p><div class="via">Horizon payments from the BENJI issuer; reading them as dividends is our inference</div></div>
+      <div><div class="ico">02</div><h3><span class="mono" id="p-contracts">0</span> BENJI in any smart contract</h3><p>Other lending markets exist on Stellar, but none of their contracts holds any BENJI. It sits in <b class="mono" id="p-holders">1,417</b> approved wallets. The issuer can freeze and claw back, and an ordinary lending pool liquidates by selling to anyone.</p><div class="via">Horizon asset stats · <a href="https://stellar.expert/explorer/public/asset/BENJI-GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5">StellarExpert</a></div></div>
       <div><div class="ico">03</div><h3>So holders sell, or wait</h3><p>A desk that needs dollars on Sunday sells its yield-bearing shares and buys them back later, or misses the trade. Tokenized funds and treasuries on Stellar passed $5 billion in 2026.</p><div class="via"><a href="https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail">Stellar Hacks: Full Orbit brief</a></div></div>
     </div>
   </div>
@@ -220,7 +220,7 @@
       <details><summary>What happens if the fund's price moves or the signers go quiet?</summary><p>New lending needs a fresh price signed by 2 of 3 keys, inside a $0.995 to $1.05 band. At maturity the pool redeems with a 0.5% buffer; without a usable price it redeems the whole pledge and refunds the excess in USDC. A shortfall hits a first-loss reserve first, then that window's lenders, and is recorded on-chain.</p></details>
       <details><summary>What if the issuer freezes the pool or claws shares back?</summary><p>Those are the issuer's legal controls and the pool respects them. <span class="mono">sync()</span> detects either and pauses new lending; repayment keeps working; a clawback is shared pro rata, and even a clawback of every pledged share can't lock lenders in.</p></details>
       <details><summary>Can an AI agent run off with the money?</summary><p>Its drawer key can only draw up to the line's limit and only to payees the holder approved. A new payee needs the holder and waits 24 hours, or, with a post-quantum guardian, an ML-DSA-65 signature no classical key can forge.</p></details>
-      <details><summary>Can I try it myself?</summary><p>Yes, on testnet, with the Varial wallet (formerly Freighter). The fund token is permissioned, so <a href="app/#try">the Try it page</a> starts with a test faucet that approves your wallet as a holder and sends test fund shares and test USDC, once a day. Then you lend into the coming window, open a standby line, draw, repay and get every share back. Prefer a terminal? <span class="mono">deploy.sh</span> makes you the issuer of your own test fund.</p></details>
+      <details><summary>Can I try it myself?</summary><p>Yes, on testnet, with the Varial wallet (formerly Freighter) or with no wallet at all: the page can make a throwaway test key that stays in your browser tab. The fund token is permissioned, so <a href="app/#try">the Try it page</a> starts with a test faucet that approves you as a holder and sends test fund shares and test USDC, once a day. Then you lend into the coming window, open a standby line, draw, repay and get every share back. Prefer a terminal? <span class="mono">deploy.sh</span> makes you the issuer of your own test fund.</p></details>
       <details><summary>Is it audited?</summary><p>No. It is a hackathon prototype on testnet, tested with unit tests, two randomised fuzzers and full end-to-end runs. RISK.md maps it to the SDF's DeFi security standards.</p></details>
     </div>
   </div>
@@ -230,7 +230,7 @@
 <div class="cta">
   <div class="wrap">
     <h2 style="margin-inline:auto">Your fund is on-chain around the clock. <span class="soft">Now its cash is too.</span></h2>
-    <div class="btns"><a class="btn solid" href="app/#try">Try it with your wallet</a><a class="btn" href="app/">Open the live pool</a><a class="btn" href="https://github.com/phoenix-2203/afterhours">Read the code</a></div>
+    <div class="btns"><a class="btn solid" href="app/#try">Try it, no wallet needed</a><a class="btn" href="app/">Open the live pool</a><a class="btn" href="https://github.com/phoenix-2203/afterhours">Read the code</a></div>
   </div>
 </div>
 
