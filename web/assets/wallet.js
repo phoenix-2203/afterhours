@@ -506,8 +506,15 @@
 
   // ---------- state ----------
   let tick;
+  function again() {
+    clearTimeout(tick);
+    tick = setTimeout(() => (busy ? again() : refresh()), 5000);
+  }
   async function refresh() {
     clearTimeout(tick);
+    try { await paint(); } catch (e) { again(); } // one failed read must not stop the updates
+  }
+  async function paint() {
     const who = addr, gone = () => addr !== who; // switched key while we were reading: that screen is not ours
     if (!addr) {
       setStep(1, "active");
@@ -608,7 +615,7 @@
     $("try-again").hidden = !finished;
     renderWindow(m, line, adv, st);
 
-    tick = setTimeout(() => { if (!busy) refresh(); }, 5000);
+    again();
   }
 
   async function init() {
